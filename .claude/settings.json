@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(./kaggle_metric.py)",
+      "Edit(./src/ucpred/cv.py)",
+      "Edit(./src/ucpred/metrics.py)",
+      "Edit(./src/ucpred/run_cv.py)",
+      "Edit(./harness/**)",
+      "Edit(./harness.lock)"
+    ]
+  }
+}

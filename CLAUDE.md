@@ -43,10 +43,9 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Fremtidige historiske volumer ga ingen gevinst i utforskningen og er sperret ute.
 
 ## Status og neste steg (oppdateres ved hver pause)
-- Sist oppdatert: 2026-10-05. Gren: `feat/infrastructure` (ikke merget til `main`).
+- Sist oppdatert: 2026-10-05. Gren: `main`.
 - Ferdig: første oppdrag (fase 0-3). Harness, EDA, grunnstamme og E000-referanse er committet. Se `experiments/ledger.md`.
-- Venter på mennesket (stoppunkt): gjennomgang og godkjenning av harnessen.
-  Ved godkjenning legger mennesket inn `.claude/settings.json` (workflow seksjon 12), og orkestratoren merger `feat/infrastructure` til `main`.
+- Harnessen er godkjent av mennesket 2026-10-05 og låst med `harness.lock` og `.claude/settings.json`.
 - Deretter, i rekkefølge:
   1. Mål støynivå: E000 med 5 seeds på `tuning`, før std i "Støynivå".
   2. Registrer og kjør hypoteser mot E000: E001 break-even (lokal, global, kun oppstrøms, lært vekting; EDA viste at ingen konvensjon forklarer Vinje, Haukeli, Kjela, Vesle Kjela), E002 stage-1 nivåmodell, E003 hydraulisk tilstand, E004 tilsigsanomali og restriksjoner, E005 monotone constraints.
