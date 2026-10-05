@@ -10,7 +10,8 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Korte notebooks: all kode inline, fra rådata, offline, budsjett under 6 t på 4 tråder og under 12 GB RAM.
 
 ## Kommandoer
-- Miljø: `uv sync` (Python 3.12, `.venv/`).
+- Miljø: `uv venv ~/.venvs/sintef-ucpred --python 3.12 && ln -s ~/.venvs/sintef-ucpred .venv && uv sync`.
+  Prosjektet ligger på iCloud-synkronisert Skrivebord, som setter `hidden`-flagg på punktmapper; Python ignorerer da `.pth`-filen og `ucpred` kan ikke importeres. Miljøet må derfor ligge utenfor prosjektmappen.
 - Tester: `uv run pytest -q`.
 - Evaluering (eneste lovlige vei): `uv run python -m ucpred.run_cv --config experiments/configs/<exp_id>.yaml --folds {tuning|all|forward} --seeds 0,1,2`
 - Folder regenereres (bare mennesket, ved harness-endring): `uv run python -m ucpred.cv --write`
