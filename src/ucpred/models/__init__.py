@@ -1,0 +1,13 @@
+"""Model registry. Every model implements ``fit(train: CaseData, seed: int)`` and
+``predict(data: CaseData) -> np.ndarray`` of shape (n, 14, 168) with probabilities."""
+
+from __future__ import annotations
+
+
+def build_model(model_cfg: dict, n_threads: int):
+    kind = model_cfg["type"]
+    if kind == "lgbm":
+        from .gbdt import LGBMModel
+
+        return LGBMModel(model_cfg, n_threads)
+    raise ValueError(f"Unknown model type {kind!r}")

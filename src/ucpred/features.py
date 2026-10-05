@@ -185,3 +185,7 @@ def to_long(features: list[CaseFeatures]) -> np.ndarray:
         out[i, :, :, n_h : n_h + n_u] = f.unit[:, None, :]
         out[i, :, :, n_h + n_u :] = f.unit_hourly
     return out.reshape(-1, out.shape[-1])
+
+
+# Feature sets selectable from experiment configs (``features: <name>``).
+FEATURE_SETS = {"base": build_features}
