@@ -19,6 +19,7 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Worktrees legges i `~/worktrees/sintef/<navn>` (utenfor iCloud).
   Der kjøres alt med `PYTHONPATH=src` (ellers importeres hovedmappens kode via det delte miljøet) og `UCPRED_DATA_DIR=<hovedmappe>/data`.
 - Evaluering (eneste lovlige vei): `uv run python -m ucpred.run_cv --config experiments/configs/<exp_id>.yaml --folds {tuning|all|forward} --seeds 0,1,2`
+- Testprediksjon for Kaggle (trening på alle data, snitt over seeds): `uv run python -m ucpred.submit --config experiments/configs/<exp_id>.yaml --seeds 0,1,2`. Skriver `artifacts/submissions/<exp_id>__<commit>.csv`. Bare mennesket laster opp.
 - Folder regenereres (bare mennesket, ved harness-endring): `uv run python -m ucpred.cv --write`
 - Harness-lås oppdateres (bare mennesket): `uv run python -m ucpred.harness_lock --write`
 
