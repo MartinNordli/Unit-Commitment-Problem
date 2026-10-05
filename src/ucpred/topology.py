@@ -166,6 +166,44 @@ class Topology:
             upstream_volume = 0.5 * self.reservoirs[p.primary_upstream].max_vol
         return MWH_PER_MM3_PER_M * max(self.head(plant, upstream_volume), 0.0) * self.plant_efficiency(plant)
 
+    def plants_to_sea(self, plant: str) -> list[str]:
+        """The plant itself followed by every plant its discharge passes on the way out of the system."""
+        path = [plant]
+        down = self.plants[plant].downstream
+        while down is not None:
+            nxt = self.first_plant_below.get(down)
+            if nxt is None or nxt in path:
+                break
+            path.append(nxt)
+            down = self.plants[nxt].downstream
+        return path
+
+    def global_conversion(self, plant: str, volumes: dict[str, float] | None = None) -> float:
+        """MWh produced per Mm3 released through ``plant`` summed over the whole cascade to the sea."""
+        vol = (lambda pl: volumes[self.plants[pl].primary_upstream]) if volumes else (lambda pl: None)
+        return sum(self.energy_conversion(pl, vol(pl)) for pl in self.plants_to_sea(plant))
+
+    def breakeven_weights(
+        self, plant: str, convention: str = "local", volumes: dict[str, float] | None = None
+    ) -> tuple[float, float]:
+        """Weights ``(a_up, a_down)`` with break-even price ``a_up * WV_up - a_down * WV_down``.
+
+        ``local``: water values are EUR per MWh at the first plant below each reservoir (SHOP's
+        ``energy_value_input`` convention). ``global``: water values are EUR per MWh of the total
+        energy the water can still produce on its way to the sea.
+        """
+        down = self.plants[plant].downstream
+        below = self.first_plant_below.get(down) if down else None
+        if convention == "local":
+            return 1.0, self.kappa(plant, volumes)
+        if convention == "global":
+            vol = (lambda pl: volumes[self.plants[pl].primary_upstream]) if volumes else (lambda pl: None)
+            own = self.energy_conversion(plant, vol(plant))
+            up = self.global_conversion(plant, volumes) / own
+            dn = self.global_conversion(below, volumes) / own if below else 0.0
+            return up, dn
+        raise ValueError(f"Unknown convention {convention!r}")
+
     def kappa(self, plant: str, volumes: dict[str, float] | None = None) -> float:
         """Weight of the downstream water value in the plant's break-even price."""
         down = self.plants[plant].downstream

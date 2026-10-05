@@ -64,3 +64,20 @@ def test_kappa(topo):
     assert topo.kappa("Vinje", vols) == pytest.approx(
         topo.energy_conversion("Tokke", vols["Vinjevatn"]) / topo.energy_conversion("Vinje", vols["Vaamarvatn"])
     )
+
+
+def test_cascade_paths(topo):
+    assert topo.plants_to_sea("Hogga") == ["Hogga"]
+    assert topo.plants_to_sea("Vinje") == ["Vinje", "Tokke", "Hogga"]
+    assert topo.plants_to_sea("Vesle Kjela") == ["Vesle Kjela", "Kjela", "Vinje", "Tokke", "Hogga"]
+    assert topo.plants_to_sea("Byrte") == ["Byrte", "Lio", "Hogga"]
+
+
+def test_global_breakeven_reduces_to_water_value_when_values_are_equal(topo):
+    """With equal water values up- and downstream, the global break-even equals that value."""
+    for plant in topo.plants:
+        a_up, a_dn = topo.breakeven_weights(plant, "global")
+        assert a_up - a_dn == pytest.approx(1.0), plant
+        assert topo.breakeven_weights(plant, "local") == (1.0, topo.kappa(plant))
+    with pytest.raises(ValueError):
+        topo.breakeven_weights("Vinje", "unknown")
