@@ -178,6 +178,20 @@ class Topology:
             down = self.plants[nxt].downstream
         return path
 
+    def catchment(self, plant: str) -> tuple[str, ...]:
+        """Reservoirs whose water reaches ``plant`` first (the plant's own storage)."""
+        return tuple(r for r, p in self.first_plant_below.items() if p == plant)
+
+    def upstream_reservoirs(self, plant: str) -> tuple[str, ...]:
+        """Every reservoir whose water passes ``plant`` on its way to the sea, including the catchment."""
+        return tuple(
+            r for r, p in self.first_plant_below.items() if p is not None and plant in self.plants_to_sea(p)
+        )
+
+    def plant_capacity(self, plant: str) -> float:
+        """Sum of the plant's generator ``p_max`` in MW."""
+        return sum(self.generators[g].p_max for g in self.plants[plant].generators)
+
     def global_conversion(self, plant: str, volumes: dict[str, float] | None = None) -> float:
         """MWh produced per Mm3 released through ``plant`` summed over the whole cascade to the sea."""
         vol = (lambda pl: volumes[self.plants[pl].primary_upstream]) if volumes else (lambda pl: None)

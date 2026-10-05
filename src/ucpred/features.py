@@ -230,5 +230,57 @@ def to_long(features: list[CaseFeatures]) -> np.ndarray:
     return out.reshape(-1, out.shape[-1])
 
 
+M3S_HOUR_TO_MM3 = 3600.0 / 1e6
+
+
+def hydraulic_features(case: CaseWindow, static: StaticContext) -> dict[str, dict[str, np.ndarray]]:
+    """Storage and spill pressure per plant, in hours of full-capacity operation (EDA finding 3).
+
+    A plant that must release more water than it can store during the week is forced to run;
+    a full downstream reservoir holds it back. Volumes are converted with the case's initial head.
+    """
+    topo = static.topology
+    res_idx = {r: i for i, r in enumerate(static.schema.reservoirs)}
+    inflow_idx = {r: i for i, r in enumerate(static.schema.inflow)}
+    vol = {r: float(case.volume0[i]) for r, i in res_idx.items()}
+    week_inflow = {
+        r: float(case.inflow[:, inflow_idx[r]].sum()) * M3S_HOUR_TO_MM3 if r in inflow_idx else 0.0 for r in res_idx
+    }
+    max_vol = {r: topo.reservoirs[r].max_vol for r in res_idx}
+
+    def q_max(plant: str) -> float:
+        """Full-capacity discharge in Mm3 per hour."""
+        conv = topo.energy_conversion(plant, vol[topo.plants[plant].primary_upstream])
+        return topo.plant_capacity(plant) / max(conv, 1e-6)
+
+    def pressure(plant: str) -> float:
+        catch = topo.catchment(plant)
+        surplus = sum(vol[r] + week_inflow[r] - max_vol[r] for r in catch)
+        return surplus / (q_max(plant) * C.N_HOURS)
+
+    per_plant = {}
+    for name, plant in topo.plants.items():
+        q = q_max(name)
+        catch = topo.catchment(name)
+        up = topo.upstream_reservoirs(name)
+        down = plant.downstream
+        below = topo.first_plant_below.get(down) if down else None
+        per_plant[name] = {
+            "hyd_catch_fill": sum(vol[r] for r in catch) / sum(max_vol[r] for r in catch),
+            "hyd_stored_hours_log": np.log1p(max(sum(vol[r] for r in catch) / q, 0.0)),
+            "hyd_upstream_hours_log": np.log1p(max(sum(vol[r] for r in up) / q, 0.0)),
+            "hyd_inflow_hours_log": np.log1p(max(sum(week_inflow[r] for r in catch) / q, 0.0)),
+            "hyd_overflow_pressure": pressure(name),
+            "hyd_down_headroom": min((max_vol[down] - vol[down]) / (q * C.N_HOURS), 10.0) if down else 10.0,
+            "hyd_down_overflow_pressure": pressure(below) if below else -10.0,
+        }
+    names = next(iter(per_plant.values())).keys()
+    return {"unit": {n: np.array([per_plant[C.UNIT_PLANT[u]][n] for u in C.UNITS]) for n in names}}
+
+
+def build_hydraulic(case: CaseWindow, static: StaticContext) -> CaseFeatures:
+    return build_features(case, static).extend(**hydraulic_features(case, static))
+
+
 # Feature sets selectable from experiment configs (``features: <name>``).
-FEATURE_SETS = {"base": build_features}
+FEATURE_SETS = {"base": build_features, "hydraulic": build_hydraulic}

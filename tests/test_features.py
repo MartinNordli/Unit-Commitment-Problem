@@ -7,6 +7,7 @@ import pytest
 from ucpred import config as C
 from ucpred.features import (
     FEATURE_NAMES,
+    FEATURE_SETS,
     HOURLY_FEATURES,
     UNIT_FEATURES,
     UNIT_HOURLY_FEATURES,
@@ -22,21 +23,27 @@ def static(raw):
     return StaticContext.from_raw(raw)
 
 
-def test_shapes_and_finite(raw, builder, static):
+@pytest.mark.parametrize("feature_set", sorted(FEATURE_SETS))
+def test_shapes_and_finite(builder, static, feature_set):
     for start in ["2015-01-01", "2020-06-15", "2022-12-31", "2024-12-25"]:
-        f = build_features(builder.build(1, pd.Timestamp(start, tz="UTC")), static)
-        assert f.hourly.shape == (168, len(HOURLY_FEATURES))
-        assert f.unit.shape == (14, len(UNIT_FEATURES))
-        assert f.unit_hourly.shape == (14, 168, len(UNIT_HOURLY_FEATURES))
+        f = FEATURE_SETS[feature_set](builder.build(1, pd.Timestamp(start, tz="UTC")), static)
+        assert f.hourly.shape == (168, len(f.hourly_names))
+        assert f.unit.shape == (14, len(f.unit_names))
+        assert f.unit_hourly.shape == (14, 168, len(f.unit_hourly_names))
+        assert f.hourly_names[: len(HOURLY_FEATURES)] == HOURLY_FEATURES
+        assert f.unit_names[: len(UNIT_FEATURES)] == UNIT_FEATURES
+        assert len(set(f.names)) == len(f.names)
         for arr in (f.hourly, f.unit, f.unit_hourly):
             assert np.isfinite(arr).all()
 
 
-def test_features_ignore_data_outside_window(raw, static):
+@pytest.mark.parametrize("feature_set", sorted(FEATURE_SETS))
+def test_features_ignore_data_outside_window(raw, static, feature_set):
     """Changing raw data outside the case window must give identical features."""
+    build = FEATURE_SETS[feature_set]
     start = pd.Timestamp("2021-11-03", tz="UTC")
     end = start + pd.Timedelta(hours=168)
-    base = build_features(CaseWindowBuilder(raw).build(7, start), static)
+    base = build(CaseWindowBuilder(raw).build(7, start), static)
 
     def shift_rows(frame, rows):
         out = frame.copy()
@@ -51,7 +58,7 @@ def test_features_ignore_data_outside_window(raw, static):
     pert.min_volume = shift_rows(raw.min_volume, out_h(raw.min_volume.index))
     pert.volume = shift_rows(raw.volume, raw.volume.index != start)
     pert.water_value = shift_rows(raw.water_value, raw.water_value.index != start + pd.Timedelta(days=7))
-    other = build_features(CaseWindowBuilder(pert).build(7, start), static)
+    other = build(CaseWindowBuilder(pert).build(7, start), static)
 
     np.testing.assert_array_equal(base.hourly, other.hourly)
     np.testing.assert_array_equal(base.unit, other.unit)
@@ -99,3 +106,4 @@ def test_feature_names_travel_with_features(builder, static):
     assert (X[:, :, g.names.index("h")] == np.arange(168)[None, :]).all()
     with pytest.raises(ValueError):
         to_long([f, g])
+

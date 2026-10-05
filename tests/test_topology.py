@@ -81,3 +81,12 @@ def test_global_breakeven_reduces_to_water_value_when_values_are_equal(topo):
         assert topo.breakeven_weights(plant, "local") == (1.0, topo.kappa(plant))
     with pytest.raises(ValueError):
         topo.breakeven_weights("Vinje", "unknown")
+
+
+def test_catchment_and_upstream(topo):
+    assert set(topo.catchment("Vinje")) == {"Venemo", "Hyljelihyl", "Totak", "Vaamarvatn"}
+    assert set(topo.catchment("Kjela")) == {"Langesae", "Bordalsvatn", "Foersvatn"}
+    assert set().union(*(topo.catchment(p) for p in topo.plants)) == set(topo.reservoirs)
+    assert set(topo.upstream_reservoirs("Hogga")) == set(topo.reservoirs)
+    assert set(topo.upstream_reservoirs("Byrte")) == {"Botnedalsvatn"}
+    assert set(topo.catchment("Vinje")) <= set(topo.upstream_reservoirs("Tokke"))
