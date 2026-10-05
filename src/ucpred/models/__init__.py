@@ -10,4 +10,12 @@ def build_model(model_cfg: dict, n_threads: int):
         from .gbdt import LGBMModel
 
         return LGBMModel(model_cfg, n_threads)
+    if kind == "logreg":
+        from .baselines import LogRegModel
+
+        return LogRegModel(model_cfg, n_threads)
+    if kind == "rf":
+        from .baselines import RandomForestModel
+
+        return RandomForestModel(model_cfg, n_threads)
     raise ValueError(f"Unknown model type {kind!r}")

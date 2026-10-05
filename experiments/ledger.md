@@ -103,3 +103,11 @@ Tall hentes uendret fra `results/*.json`.
 - Tuning: results/E005_monotone__tuning__e7fa49f.json  OOF = 0.94859, ΔOOF = +0.00068 (stop); per fold 2018 -0.00102, 2020 +0.00042, 2022 +0.00198; Δnivå +0.00114, Δtiming +0.00001; kjøretid 30861 s, 3.4 GB
 - Beslutning og lærdom: ΔOOF +0.0007 er under støynivået, og treningen tok 95 ganger så lang tid som E000 (`monotone_constraints_method: intermediate`). Ikke verdt kostnaden.
 - Kode: ikke flettet inn i main. Grenen `exp/E005-monotone` beholdes slik at resultatet kan spores til commiten.
+
+## E006 Baselines for rapporten (logistisk regresjon og Random Forest)
+- Status: kjører
+- Agent: orkestrator (Opus), sekvensielt
+- Hypotese: Ingen gate. Baselinene viser hvor mye GBDT vinner på ikke-lineære samspill, og dekker rapportkravet om flere prediktortyper.
+- Begrunnelse: plan fase 4a.
+- Endring: `models/baselines.py` (modelltypene `logreg` og `rf`). Logistisk regresjon på 25 % av radene, Random Forest på 10 % (200 trær, min 100 per blad). Parametre satt på forhånd.
+- Notebook-kjøretid: ikke aktuelt (inngår ikke i de korte notebookene).

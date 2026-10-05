@@ -1,0 +1,10 @@
+exp_id: E006_logreg
+description: Baseline for the report. Logistic regression on the base features (standardised, one-hot unit and plant) using a 25 % row sample.
+features: base
+n_threads: 4
+model:
+  type: logreg
+  row_fraction: 0.25
+  params:
+    C: 1.0
+    max_iter: 500
