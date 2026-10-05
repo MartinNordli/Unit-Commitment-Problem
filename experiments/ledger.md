@@ -4,7 +4,7 @@ Format og regler: `docs/agent_workflow.md` seksjon 5-6.
 Tall hentes uendret fra `results/*.json`.
 
 ## E000 Referanse-LightGBM på grunnstammen
-- Status: akseptert som referanse (venter på godkjenning og låsing av harnessen)
+- Status: akseptert som referanse (harnessen godkjent og låst 2026-10-05)
 - Agent: infrastrukturagent (Opus)
 - Hypotese: En enkel LightGBM på case-lokale grunntrekk gir et stabilt referansepunkt for alle senere hypoteser.
 - Begrunnelse: workflow seksjon 13.
@@ -19,5 +19,7 @@ Tall hentes uendret fra `results/*.json`.
 - Tilfeldig-etikett-kontroll: results/E000_reference_lgbm__labelcontrol__tuning__5eb99ee.json  OOF = 0.54120; folder 2018: 0.59144, 2020: 0.51066, 2022: 0.49958
   - Over 0.5 fordi stokking av hele etikett-tensorer mellom caser bevarer enhetenes grunnrate og døgnmønster. Per-enhet-AUC ligger rundt 0.5. Ingen tegn til lekkasje.
 - Determinisme: samme seed ga bit-identiske fold-AUC på to kjøringer fra ulike commits.
+- Støynivå: results/E000_reference_lgbm__tuning__904f821.json (seeds 0-4) OOF per seed 0.94879, 0.94768, 0.94726, 0.94736, 0.94937; std 0.00084; seed-ensemble 0.94937.
+  Std per fold over seeds: 2018 0.00047, 2020 0.00225, 2022 0.00131. Kjøretid 755 s (delvis parallelt med E001), 2.2 GB.
 - Kjøretid og minne (4 tråder): tuning 326 s og 2.4 GB; all 854 s og 2.2 GB.
 - Beslutning og lærdom: Nivå-AUC og timing-AUC er omtrent like (0.934 og 0.933), så begge har rom for forbedring. Timing bør kunne løftes med bedre prisrang-trekk, nivået med fysikktrekk (E001-E004). 2020 (svært lave priser) er dårligste fold, og Haukeli og de identiske Tokke-enhetene er svakest.

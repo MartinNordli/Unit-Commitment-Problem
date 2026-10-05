@@ -37,7 +37,8 @@ Eksperimentlogg: `experiments/ledger.md`.
 - E000 referanse-LightGBM: OOF `all` 0.95415, `tuning` 0.94791 (se ledger).
 
 ## Støynivå
-- (måles i fase 4b: std av samlet OOF-AUC over 5 seeds)
+- 0.00084: std av samlet OOF-AUC over 5 seeds for E000 på `tuning` (`results/E000_reference_lgbm__tuning__904f821.json`).
+  2020-folden alene varierer med std 0.00225 over seeds, så enkeltfold-utslag der er ofte støy.
 
 ## Kjøretidsbudsjett
 - E000 på 4 tråder: `tuning` (3 folder × 3 seeds) 5 min, `all` (8 × 3) 14 min, maks RAM 2.2 GB.
@@ -51,7 +52,6 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Ferdig: første oppdrag (fase 0-3). Harness, EDA, grunnstamme og E000-referanse er committet. Se `experiments/ledger.md`.
 - Harnessen er godkjent av mennesket 2026-10-05 og låst med `harness.lock` og `.claude/settings.json`.
 - Deretter, i rekkefølge:
-  1. Mål støynivå: E000 med 5 seeds på `tuning`, før std i "Støynivå".
   2. Registrer og kjør hypoteser mot E000: E001 break-even (lokal, global, kun oppstrøms, lært vekting; EDA viste at ingen konvensjon forklarer Vinje, Haukeli, Kjela, Vesle Kjela), E002 stage-1 nivåmodell, E003 hydraulisk tilstand, E004 tilsigsanomali og restriksjoner, E005 monotone constraints.
   3. Baselines for rapporten (logistisk regresjon, Random Forest) og XGBoost.
   4. Prediksjonsskript for test (trening på alle data) for første Kaggle-innlevering. Bare mennesket sender inn.
