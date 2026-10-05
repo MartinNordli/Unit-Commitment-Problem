@@ -24,6 +24,16 @@ Tall hentes uendret fra `results/*.json`.
 - Kjøretid og minne (4 tråder): tuning 326 s og 2.4 GB; all 854 s og 2.2 GB.
 - Beslutning og lærdom: Nivå-AUC og timing-AUC er omtrent like (0.934 og 0.933), så begge har rom for forbedring. Timing bør kunne løftes med bedre prisrang-trekk, nivået med fysikktrekk (E001-E004). 2020 (svært lave priser) er dårligste fold, og Haukeli og de identiske Tokke-enhetene er svakest.
 
+## E001 Fysisk break-even-pris per kraftverk
+- Status: kjører
+- Agent: orkestrator (Opus), sekvensielt
+- Hypotese: Break-even-prisen `c = a_up · WV_opp(d+7) - a_ned · WV_ned(d+7)` gjør ukenivået lettere å lære enn rå vannverdier, fordi den samler magasin- og nedstrømsverdien i én pris som kan sammenlignes direkte med timeprisen.
+- Begrunnelse: EDA-funn #3 (nivået er flaskehalsen) og #4 (lokal energiverdi i SHOP). EDA viste at verken lokal eller global konvensjon forklarer Vinje, Haukeli, Kjela og Vesle Kjela, så begge testes og i tillegg begge samtidig (lært vekting).
+- Forventet effekt: +0.003 til +0.005 OOF-AUC (utforskningen i planfasen), mest på nivå-AUC.
+- Endring: `features.py` (+5 enhetstrekk og +3 enhet-time-trekk per konvensjon), vekter fra `Topology.breakeven_weights` ved startvolum.
+  Varianter: E001_be_local, E001_be_global, E001_be_both. Modellen er frosset lik E000.
+- Notebook-kjøretid: estimert under +1 min (trekk) og +10 % treningstid per konvensjon.
+
 ## E003 Hydraulisk tilstand i timer full drift
 - Status: akseptert
 - Agent: orkestrator (Opus), sekvensielt

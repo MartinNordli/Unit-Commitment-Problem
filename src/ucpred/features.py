@@ -12,6 +12,7 @@ groups are added as separate hypotheses in ``experiments/ledger.md``.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import partial
 
 import numpy as np
 import pandas as pd
@@ -282,5 +283,61 @@ def build_hydraulic(case: CaseWindow, static: StaticContext) -> CaseFeatures:
     return build_features(case, static).extend(**hydraulic_features(case, static))
 
 
+def breakeven_features(case: CaseWindow, static: StaticContext, convention: str) -> dict[str, dict[str, np.ndarray]]:
+    """Physical break-even price per unit and the hours that clear it (EDA finding 4).
+
+    The break-even price of plant ``p`` is ``a_up * WV_up - a_down * WV_down`` in EUR per MWh
+    produced at ``p``, with weights from ``Topology.breakeven_weights`` evaluated at the
+    case's initial volumes (SHOP converts water values with the initial head).
+    """
+    topo = static.topology
+    p = case.price
+    q25, q50, q75 = np.percentile(p, [25, 50, 75])
+    scale = (q75 - q25) + 1.0
+    res_idx = {r: i for i, r in enumerate(static.schema.reservoirs)}
+    volumes = {r: float(case.volume0[i]) for r, i in res_idx.items()}
+    top_frac = 1.0 - _rank01(p)  # share of the week's hours priced at or above this hour (approximately)
+
+    c = np.empty(C.N_UNITS)
+    for k, u in enumerate(C.UNITS):
+        plant = topo.plants[C.UNIT_PLANT[u]]
+        a_up, a_down = topo.breakeven_weights(plant.name, convention, volumes)
+        wv_down = case.water_value_end[res_idx[plant.downstream]] if plant.downstream else 0.0
+        c[k] = a_up * case.water_value_end[res_idx[plant.primary_upstream]] - a_down * wv_down
+    startcost = np.array([topo.generators[u].startcost for u in C.UNITS])
+    p_max = np.array([topo.generators[u].p_max for u in C.UNITS])
+
+    margin = p[None, :] - c[:, None]  # (14, 168)
+    econ_frac = (margin > 0).mean(axis=1)
+    tag = f"be_{convention}"
+    return {
+        "unit": {
+            f"{tag}_c_asinh": np.arcsinh(c / 10.0),
+            f"{tag}_c_vs_median": (q50 - c) / scale,
+            f"{tag}_econ_frac": econ_frac,
+            f"{tag}_excess_mean": np.maximum(margin, 0.0).mean(axis=1) / scale,
+            f"{tag}_startcost_hours": startcost / (p_max * (np.abs(c) + 1.0)),
+        },
+        "unit_hourly": {
+            f"{tag}_margin": margin / scale,
+            f"{tag}_ratio": p[None, :] / (np.abs(c)[:, None] + 1.0),
+            f"{tag}_top_minus_econ": top_frac[None, :] - econ_frac[:, None],
+        },
+    }
+
+
+def build_breakeven(case: CaseWindow, static: StaticContext, conventions: tuple[str, ...]) -> CaseFeatures:
+    feats = build_features(case, static)
+    for convention in conventions:
+        feats = feats.extend(**breakeven_features(case, static, convention))
+    return feats
+
+
 # Feature sets selectable from experiment configs (``features: <name>``).
-FEATURE_SETS = {"base": build_features, "hydraulic": build_hydraulic}
+FEATURE_SETS = {
+    "base": build_features,
+    "hydraulic": build_hydraulic,
+    "be_local": partial(build_breakeven, conventions=("local",)),
+    "be_global": partial(build_breakeven, conventions=("global",)),
+    "be_both": partial(build_breakeven, conventions=("local", "global")),
+}

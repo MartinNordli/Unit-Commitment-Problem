@@ -107,3 +107,17 @@ def test_feature_names_travel_with_features(builder, static):
     with pytest.raises(ValueError):
         to_long([f, g])
 
+
+def test_breakeven_matches_topology(builder, static):
+    """Local break-even for Tokke is WV(Vinjevatn) minus kappa times WV(Bandak)."""
+    w = builder.build(1, pd.Timestamp("2019-02-01", tz="UTC"))
+    f = FEATURE_SETS["be_local"](w, static)
+    res = {r: i for i, r in enumerate(static.schema.reservoirs)}
+    vols = {r: float(w.volume0[i]) for r, i in res.items()}
+    kappa = static.topology.kappa("Tokke", vols)
+    c = w.water_value_end[res["Vinjevatn"]] - kappa * w.water_value_end[res["Bandak"]]
+    k = C.UNITS.index("Tokke_G1")
+    got = f.unit[k, f.unit_names.index("be_local_c_asinh")]
+    np.testing.assert_allclose(got, np.arcsinh(c / 10.0), rtol=1e-5)
+    econ = f.unit[k, f.unit_names.index("be_local_econ_frac")]
+    np.testing.assert_allclose(econ, (w.price > c).mean(), rtol=1e-6)
