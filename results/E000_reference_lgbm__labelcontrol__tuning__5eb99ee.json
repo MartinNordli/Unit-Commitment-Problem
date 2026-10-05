@@ -1,0 +1,102 @@
+{
+  "exp_id": "E000_reference_lgbm__labelcontrol",
+  "commit": "5eb99ee",
+  "config_hash": "f9dbea5244d5",
+  "config": {
+    "exp_id": "E000_reference_lgbm",
+    "description": "Reference LightGBM on the base feature set with frozen hyperparameters and a fixed number of rounds.",
+    "features": "base",
+    "n_threads": 4,
+    "model": {
+      "type": "lgbm",
+      "num_boost_round": 300,
+      "params": {
+        "learning_rate": 0.08,
+        "num_leaves": 63,
+        "min_data_in_leaf": 500,
+        "feature_fraction": 0.8,
+        "bagging_fraction": 0.5,
+        "bagging_freq": 1,
+        "lambda_l2": 1.0,
+        "max_bin": 255
+      }
+    }
+  },
+  "folds": "tuning",
+  "seeds": [
+    0
+  ],
+  "label_control": true,
+  "fold_sizes": {
+    "2018": {
+      "n_train": 2543,
+      "n_val": 365
+    },
+    "2020": {
+      "n_train": 2542,
+      "n_val": 366
+    },
+    "2022": {
+      "n_train": 2550,
+      "n_val": 365
+    }
+  },
+  "auc_per_fold": {
+    "2018": 0.5914354692373867,
+    "2020": 0.5106596887412268,
+    "2022": 0.49957557880241754
+  },
+  "auc_per_fold_per_seed": {
+    "2018": [
+      0.5914354692373867
+    ],
+    "2020": [
+      0.5106596887412268
+    ],
+    "2022": [
+      0.49957557880241754
+    ]
+  },
+  "oof_auc": 0.541196699493272,
+  "oof_auc_std_over_seeds": 0.0,
+  "oof_auc_per_seed": [
+    0.541196699493272
+  ],
+  "oof_auc_seed_ensemble": 0.541196699493272,
+  "mean": 0.533890245593677,
+  "std": 0.04094145369864406,
+  "worst_fold": {
+    "name": "2022",
+    "auc": 0.49957557880241754
+  },
+  "diagnostics": {
+    "per_unit": {
+      "Hogga_G1": 0.4501796268349378,
+      "Tokke_G1": 0.5411387914861077,
+      "Tokke_G2": 0.46687282921261225,
+      "Tokke_G3": 0.48505990898652634,
+      "Tokke_G4": 0.4766552719079009,
+      "Lio_G1": 0.5526797190533972,
+      "Byrte_G1": 0.5365967183959216,
+      "Vinje_G1": 0.48730428509478607,
+      "Vinje_G2": 0.4463226079552405,
+      "Vinje_G3": 0.47986463869449936,
+      "Haukeli_G1": 0.5410774351195226,
+      "Songa_G1": 0.4377616682114357,
+      "Kjela_G1": 0.3724232040757787,
+      "Vesle Kjela_G1": 0.3867208940664986
+    },
+    "per_year": {
+      "2018": 0.5914354692373867,
+      "2020": 0.5106596887412268,
+      "2022": 0.49957557880241754
+    },
+    "level_auc": 0.5338445023556269,
+    "timing_auc": 0.6704293803306214
+  },
+  "runtime_s": 83.1,
+  "feature_time_s": 2.2,
+  "max_rss_gb": 2.091,
+  "n_threads": 4,
+  "finished_at": "2026-10-05T13:51:01+00:00"
+}

@@ -4,8 +4,20 @@ Format og regler: `docs/agent_workflow.md` seksjon 5-6.
 Tall hentes uendret fra `results/*.json`.
 
 ## E000 Referanse-LightGBM på grunnstammen
-- Status: kjører
+- Status: akseptert som referanse (venter på godkjenning og låsing av harnessen)
 - Agent: infrastrukturagent (Opus)
 - Hypotese: En enkel LightGBM på case-lokale grunntrekk gir et stabilt referansepunkt for alle senere hypoteser.
 - Begrunnelse: workflow seksjon 13.
-- Endring: første config, `experiments/configs/E000_reference_lgbm.yaml`.
+- Endring: første config, `experiments/configs/E000_reference_lgbm.yaml` (300 runder, lr 0.08, 63 blader, ingen early stopping).
+- Tuning: results/E000_reference_lgbm__tuning__5eb99ee.json  OOF = 0.94791 (std over seeds 0.00065); folder 2018: 0.95312, 2020: 0.92178, 2022: 0.95443
+- All:    results/E000_reference_lgbm__all__5eb99ee.json  OOF = 0.95415 (std over seeds 0.00040); seed-ensemble 0.95496
+  - Per fold: 2015: 0.96593, 2016: 0.94428, 2017: 0.96174, 2018: 0.95312, 2019: 0.96219, 2020: 0.92178, 2021: 0.95616, 2022: 0.95443
+  - Dårligste fold: 2020 0.92178
+  - Nivå-AUC 0.93381, timing-AUC 0.93304
+  - Svakeste enheter: Haukeli_G1 0.88839, Tokke_G4 0.90793, Tokke_G2 0.91441, Hogga_G1 0.92065
+  - Caser per fold (trening/validering): 2015: 2550/365, 2016: 2542/366, 2017: 2543/365, 2018: 2543/365, 2019: 2543/365, 2020: 2542/366, 2021: 2543/365, 2022: 2550/365
+- Tilfeldig-etikett-kontroll: results/E000_reference_lgbm__labelcontrol__tuning__5eb99ee.json  OOF = 0.54120; folder 2018: 0.59144, 2020: 0.51066, 2022: 0.49958
+  - Over 0.5 fordi stokking av hele etikett-tensorer mellom caser bevarer enhetenes grunnrate og døgnmønster. Per-enhet-AUC ligger rundt 0.5. Ingen tegn til lekkasje.
+- Determinisme: samme seed ga bit-identiske fold-AUC på to kjøringer fra ulike commits.
+- Kjøretid og minne (4 tråder): tuning 326 s og 2.4 GB; all 854 s og 2.2 GB.
+- Beslutning og lærdom: Nivå-AUC og timing-AUC er omtrent like (0.934 og 0.933), så begge har rom for forbedring. Timing bør kunne løftes med bedre prisrang-trekk, nivået med fysikktrekk (E001-E004). 2020 (svært lave priser) er dårligste fold, og Haukeli og de identiske Tokke-enhetene er svakest.

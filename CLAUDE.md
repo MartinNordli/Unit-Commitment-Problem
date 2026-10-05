@@ -28,14 +28,25 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Aldri tankestrek (em dash) i tekst.
 
 ## Gjeldende beste konfigurasjon
-- (fylles inn når referansen er kjørt)
+- E000 referanse-LightGBM: OOF `all` 0.95415, `tuning` 0.94791 (se ledger).
 
 ## Støynivå
 - (måles i fase 4b: std av samlet OOF-AUC over 5 seeds)
 
 ## Kjøretidsbudsjett
-- Referanse: (måles ved slutten av fase 3)
+- E000 på 4 tråder: `tuning` (3 folder × 3 seeds) 5 min, `all` (8 × 3) 14 min, maks RAM 2.2 GB.
 
 ## Lærdommer
 - Vannverdiene har 9 unike serier, én per første kraftverk nedstrøms (lokal energiverdi i SHOP).
 - Fremtidige historiske volumer ga ingen gevinst i utforskningen og er sperret ute.
+
+## Status og neste steg (oppdateres ved hver pause)
+- Sist oppdatert: 2026-10-05. Gren: `feat/infrastructure` (ikke merget til `main`).
+- Ferdig: første oppdrag (fase 0-3). Harness, EDA, grunnstamme og E000-referanse er committet. Se `experiments/ledger.md`.
+- Venter på mennesket (stoppunkt): gjennomgang og godkjenning av harnessen.
+  Ved godkjenning legger mennesket inn `.claude/settings.json` (workflow seksjon 12), og orkestratoren merger `feat/infrastructure` til `main`.
+- Deretter, i rekkefølge:
+  1. Mål støynivå: E000 med 5 seeds på `tuning`, før std i "Støynivå".
+  2. Registrer og kjør hypoteser mot E000: E001 break-even (lokal, global, kun oppstrøms, lært vekting; EDA viste at ingen konvensjon forklarer Vinje, Haukeli, Kjela, Vesle Kjela), E002 stage-1 nivåmodell, E003 hydraulisk tilstand, E004 tilsigsanomali og restriksjoner, E005 monotone constraints.
+  3. Baselines for rapporten (logistisk regresjon, Random Forest) og XGBoost.
+  4. Prediksjonsskript for test (trening på alle data) for første Kaggle-innlevering. Bare mennesket sender inn.
