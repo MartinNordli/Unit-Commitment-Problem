@@ -1,0 +1,187 @@
+"""Case-local features.
+
+Every feature is computed by ``build_features(case, static)`` from one
+``CaseWindow`` (what SHOP sees for that case) and the ``StaticContext``
+(topology and inflow climatology 1958-2014). Nothing else is reachable, so
+features cannot leak information from outside the scheduling horizon.
+
+The base feature set ("grunnstamme") is deliberately simple. Physics-informed
+groups are added as separate hypotheses in ``experiments/ledger.md``.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+import pandas as pd
+
+from . import config as C
+from .io import CaseSchema, CaseWindow, RawData
+from .topology import Topology
+
+CLIMATOLOGY_END = "2014-12-31 23:00"
+CATEGORICAL = ("unit_id", "plant_id")
+
+
+@dataclass(frozen=True)
+class StaticContext:
+    topology: Topology
+    schema: CaseSchema
+    inflow_climatology: np.ndarray  # (366, n_inflow) mean inflow per day of year, 1958-2014
+
+    @classmethod
+    def from_raw(cls, raw: RawData) -> "StaticContext":
+        hist = raw.inflow.loc[:CLIMATOLOGY_END]
+        clim = hist.groupby(hist.index.dayofyear).mean().reindex(range(1, 367)).ffill()
+        return cls(topology=Topology(raw.topology), schema=raw.schema, inflow_climatology=clim.to_numpy())
+
+
+@dataclass(frozen=True)
+class CaseFeatures:
+    hourly: np.ndarray  # (168, F_h) shared by all units
+    unit: np.ndarray  # (14, F_u) constant over the week
+    unit_hourly: np.ndarray  # (14, 168, F_uh)
+
+
+HOURLY_FEATURES = (
+    "price_asinh",
+    "price_z",
+    "price_rank_week",
+    "price_rank_day",
+    "price_diff_prev",
+    "price_diff_next",
+    "price_dev_7h",
+    "price_dev_25h",
+    "week_price_mean_asinh",
+    "week_price_iqr_asinh",
+    "hour_local",
+    "weekday_local",
+    "doy_sin",
+    "doy_cos",
+    "horizon_hour",
+)
+UNIT_FEATURES = (
+    "unit_id",
+    "plant_id",
+    "unit_index_in_plant",
+    "p_min",
+    "p_max",
+    "startcost",
+    "penstock",
+    "wv_up_asinh",
+    "wv_down_asinh",
+    "fill_up",
+    "fill_down",
+    "inflow_up_week_asinh",
+)
+UNIT_HOURLY_FEATURES = (
+    "margin_wv_up",
+    "price_over_wv_up",
+)
+FEATURE_NAMES = HOURLY_FEATURES + UNIT_FEATURES + UNIT_HOURLY_FEATURES
+
+
+def _rank01(x: np.ndarray) -> np.ndarray:
+    """Average-free rank scaled to [0, 1] (stable sort makes ties deterministic)."""
+    order = np.argsort(x, kind="stable")
+    ranks = np.empty(len(x), dtype=np.float64)
+    ranks[order] = np.arange(len(x))
+    return ranks / max(len(x) - 1, 1)
+
+
+def _centered_mean(x: np.ndarray, window: int) -> np.ndarray:
+    """Centered moving mean using only values inside the case (shrinking at the edges)."""
+    return pd.Series(x).rolling(window, center=True, min_periods=1).mean().to_numpy()
+
+
+def _unit_static(topo: Topology) -> dict[str, dict[str, float]]:
+    out = {}
+    for i, u in enumerate(C.UNITS):
+        g = topo.generators[u]
+        plant = C.UNIT_PLANT[u]
+        out[u] = {
+            "unit_id": i,
+            "plant_id": C.PLANTS.index(plant),
+            "unit_index_in_plant": int(u.rsplit("_G", 1)[1]),
+            "p_min": g.p_min,
+            "p_max": g.p_max,
+            "startcost": g.startcost,
+            "penstock": g.penstock,
+        }
+    return out
+
+
+def build_features(case: CaseWindow, static: StaticContext) -> CaseFeatures:
+    topo = static.topology
+    schema = static.schema
+    p = case.price
+    q25, q50, q75 = np.percentile(p, [25, 50, 75])
+    scale = (q75 - q25) + 1.0
+
+    hours_utc = pd.date_range(case.start, periods=C.N_HOURS, freq="h")
+    local = hours_utc.tz_convert(C.LOCAL_TZ)
+    doy = case.start.dayofyear
+    day_rank = np.concatenate([_rank01(p[d * 24 : (d + 1) * 24]) for d in range(C.N_DAYS)])
+    diff_prev = np.concatenate([[0.0], np.diff(p)]) / scale
+    diff_next = np.concatenate([np.diff(p), [0.0]]) / scale
+
+    hourly = np.column_stack(
+        [
+            np.arcsinh(p / 10.0),
+            (p - q50) / scale,
+            _rank01(p),
+            day_rank,
+            diff_prev,
+            diff_next,
+            (p - _centered_mean(p, 7)) / scale,
+            (p - _centered_mean(p, 25)) / scale,
+            np.full(C.N_HOURS, np.arcsinh(p.mean() / 10.0)),
+            np.full(C.N_HOURS, np.arcsinh((q75 - q25) / 10.0)),
+            local.hour.to_numpy(),
+            local.dayofweek.to_numpy(),
+            np.full(C.N_HOURS, np.sin(2 * np.pi * doy / 365.25)),
+            np.full(C.N_HOURS, np.cos(2 * np.pi * doy / 365.25)),
+            np.arange(C.N_HOURS),
+        ]
+    )
+
+    res_idx = {r: i for i, r in enumerate(schema.reservoirs)}
+    inflow_idx = {r: i for i, r in enumerate(schema.inflow)}
+    static_unit = _unit_static(topo)
+    unit_rows, unit_hourly = [], []
+    for u in C.UNITS:
+        plant = topo.plants[C.UNIT_PLANT[u]]
+        up, down = plant.primary_upstream, plant.downstream
+        wv_up = case.water_value_end[res_idx[up]]
+        wv_down = case.water_value_end[res_idx[down]] if down else 0.0
+        fill_up = case.volume0[res_idx[up]] / topo.reservoirs[up].max_vol
+        fill_down = case.volume0[res_idx[down]] / topo.reservoirs[down].max_vol if down else 0.0
+        inflow_up = case.inflow[:, inflow_idx[up]].mean()
+        s = static_unit[u]
+        unit_rows.append(
+            [s[k] for k in UNIT_FEATURES[:7]]
+            + [np.arcsinh(wv_up / 10.0), np.arcsinh(wv_down / 10.0), fill_up, fill_down, np.arcsinh(inflow_up)]
+        )
+        unit_hourly.append(np.column_stack([(p - wv_up) / scale, p / (abs(wv_up) + 1.0)]))
+
+    return CaseFeatures(
+        hourly=hourly.astype(np.float32),
+        unit=np.asarray(unit_rows, dtype=np.float32),
+        unit_hourly=np.stack(unit_hourly).astype(np.float32),
+    )
+
+
+def to_long(features: list[CaseFeatures]) -> np.ndarray:
+    """Stack case features to a (n_cases * 14 * 168, n_features) matrix.
+
+    Row order is (case, unit, hour), matching ``targets.reshape(-1)``.
+    """
+    n = len(features)
+    n_h, n_u, n_uh = len(HOURLY_FEATURES), len(UNIT_FEATURES), len(UNIT_HOURLY_FEATURES)
+    out = np.empty((n, C.N_UNITS, C.N_HOURS, n_h + n_u + n_uh), dtype=np.float32)
+    for i, f in enumerate(features):
+        out[i, :, :, :n_h] = f.hourly[None, :, :]
+        out[i, :, :, n_h : n_h + n_u] = f.unit[:, None, :]
+        out[i, :, :, n_h + n_u :] = f.unit_hourly
+    return out.reshape(-1, out.shape[-1])

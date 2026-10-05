@@ -1,0 +1,89 @@
+import time
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from ucpred import config as C
+from ucpred.features import (
+    FEATURE_NAMES,
+    HOURLY_FEATURES,
+    UNIT_FEATURES,
+    UNIT_HOURLY_FEATURES,
+    StaticContext,
+    build_features,
+    to_long,
+)
+from ucpred.io import CaseWindowBuilder
+
+
+@pytest.fixture(scope="module")
+def static(raw):
+    return StaticContext.from_raw(raw)
+
+
+def test_shapes_and_finite(raw, builder, static):
+    for start in ["2015-01-01", "2020-06-15", "2022-12-31", "2024-12-25"]:
+        f = build_features(builder.build(1, pd.Timestamp(start, tz="UTC")), static)
+        assert f.hourly.shape == (168, len(HOURLY_FEATURES))
+        assert f.unit.shape == (14, len(UNIT_FEATURES))
+        assert f.unit_hourly.shape == (14, 168, len(UNIT_HOURLY_FEATURES))
+        for arr in (f.hourly, f.unit, f.unit_hourly):
+            assert np.isfinite(arr).all()
+
+
+def test_features_ignore_data_outside_window(raw, static):
+    """Changing raw data outside the case window must give identical features."""
+    start = pd.Timestamp("2021-11-03", tz="UTC")
+    end = start + pd.Timedelta(hours=168)
+    base = build_features(CaseWindowBuilder(raw).build(7, start), static)
+
+    def shift_rows(frame, rows):
+        out = frame.copy()
+        out.loc[rows] = out.loc[rows] * 3.0 + 50.0
+        return out
+
+    pert = raw.__class__(**vars(raw))
+    out_h = lambda idx: (idx < start) | (idx >= end)
+    pert.price = shift_rows(raw.price, out_h(raw.price.index))
+    pert.inflow = shift_rows(raw.inflow.loc["2015":], out_h(raw.inflow.loc["2015":].index))
+    pert.min_flow = shift_rows(raw.min_flow, out_h(raw.min_flow.index))
+    pert.min_volume = shift_rows(raw.min_volume, out_h(raw.min_volume.index))
+    pert.volume = shift_rows(raw.volume, raw.volume.index != start)
+    pert.water_value = shift_rows(raw.water_value, raw.water_value.index != start + pd.Timedelta(days=7))
+    other = build_features(CaseWindowBuilder(pert).build(7, start), static)
+
+    np.testing.assert_array_equal(base.hourly, other.hourly)
+    np.testing.assert_array_equal(base.unit, other.unit)
+    np.testing.assert_array_equal(base.unit_hourly, other.unit_hourly)
+
+
+def test_rank_and_calendar(builder, static):
+    w = builder.build(1, pd.Timestamp("2019-07-01", tz="UTC"))
+    f = build_features(w, static)
+    col = {n: i for i, n in enumerate(HOURLY_FEATURES)}
+    assert f.hourly[np.argmax(w.price), col["price_rank_week"]] == 1.0
+    assert f.hourly[np.argmin(w.price), col["price_rank_week"]] == 0.0
+    # 00:00 UTC in July is 02:00 in Oslo (CEST)
+    assert f.hourly[0, col["hour_local"]] == 2
+    assert f.hourly[167, col["horizon_hour"]] == 167
+
+
+def test_long_format_row_order(builder, static, raw):
+    cases = raw.train_cases.iloc[:3]
+    feats = [build_features(w, static) for w in builder.build_all(cases)]
+    X = to_long(feats)
+    assert X.shape == (3 * 14 * 168, len(FEATURE_NAMES))
+    unit_col = FEATURE_NAMES.index("unit_id")
+    hour_col = FEATURE_NAMES.index("horizon_hour")
+    grid = X.reshape(3, 14, 168, -1)
+    assert (grid[:, :, :, unit_col] == np.arange(14)[None, :, None]).all()
+    assert (grid[:, :, :, hour_col] == np.arange(168)[None, None, :]).all()
+    np.testing.assert_array_equal(grid[2, 5, 17], np.concatenate([feats[2].hourly[17], feats[2].unit[5], feats[2].unit_hourly[5, 17]]))
+
+
+def test_build_all_cases_is_fast(builder, static, raw):
+    t = time.perf_counter()
+    for w in builder.build_all(raw.test_cases):
+        build_features(w, static)
+    assert time.perf_counter() - t < 30
