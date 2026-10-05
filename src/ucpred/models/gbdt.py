@@ -7,7 +7,7 @@ import numpy as np
 
 from .. import config as C
 from ..dataset import CaseData
-from ..features import CATEGORICAL, FEATURE_NAMES, to_long
+from ..features import CATEGORICAL, to_long
 
 
 class LGBMModel:
@@ -29,8 +29,9 @@ class LGBMModel:
         }
         X = to_long(train.features)
         y = train.y.reshape(-1).astype(np.float32)
+        names = list(train.features[0].names)
         ds = lgb.Dataset(
-            X, label=y, feature_name=list(FEATURE_NAMES), categorical_feature=list(CATEGORICAL), free_raw_data=True
+            X, label=y, feature_name=names, categorical_feature=[c for c in CATEGORICAL if c in names], free_raw_data=True
         )
         self.booster = lgb.train(params, ds, num_boost_round=self.num_boost_round)
         return self

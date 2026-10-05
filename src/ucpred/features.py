@@ -42,6 +42,42 @@ class CaseFeatures:
     hourly: np.ndarray  # (168, F_h) shared by all units
     unit: np.ndarray  # (14, F_u) constant over the week
     unit_hourly: np.ndarray  # (14, 168, F_uh)
+    hourly_names: tuple[str, ...] = ()
+    unit_names: tuple[str, ...] = ()
+    unit_hourly_names: tuple[str, ...] = ()
+
+    def __post_init__(self):
+        for arr, names in (
+            (self.hourly, self.hourly_names),
+            (self.unit, self.unit_names),
+            (self.unit_hourly, self.unit_hourly_names),
+        ):
+            if arr.shape[-1] != len(names):
+                raise ValueError(f"{arr.shape[-1]} columns but {len(names)} names")
+
+    @property
+    def names(self) -> tuple[str, ...]:
+        """Column names of ``to_long`` output, in order."""
+        return self.hourly_names + self.unit_names + self.unit_hourly_names
+
+    def extend(
+        self,
+        hourly: dict[str, np.ndarray] | None = None,
+        unit: dict[str, np.ndarray] | None = None,
+        unit_hourly: dict[str, np.ndarray] | None = None,
+    ) -> "CaseFeatures":
+        """Append named columns: hourly values (168,), unit values (14,) or unit-hourly values (14, 168)."""
+
+        def add(arr, names, new):
+            if not new:
+                return arr, names
+            cols = np.stack([np.asarray(v, dtype=np.float32) for v in new.values()], axis=-1)
+            return np.concatenate([arr, cols], axis=-1), names + tuple(new)
+
+        h, hn = add(self.hourly, self.hourly_names, hourly)
+        u, un = add(self.unit, self.unit_names, unit)
+        uh, uhn = add(self.unit_hourly, self.unit_hourly_names, unit_hourly)
+        return CaseFeatures(h, u, uh, hn, un, uhn)
 
 
 HOURLY_FEATURES = (
@@ -169,6 +205,9 @@ def build_features(case: CaseWindow, static: StaticContext) -> CaseFeatures:
         hourly=hourly.astype(np.float32),
         unit=np.asarray(unit_rows, dtype=np.float32),
         unit_hourly=np.stack(unit_hourly).astype(np.float32),
+        hourly_names=HOURLY_FEATURES,
+        unit_names=UNIT_FEATURES,
+        unit_hourly_names=UNIT_HOURLY_FEATURES,
     )
 
 
@@ -176,11 +215,15 @@ def to_long(features: list[CaseFeatures]) -> np.ndarray:
     """Stack case features to a (n_cases * 14 * 168, n_features) matrix.
 
     Row order is (case, unit, hour), matching ``targets.reshape(-1)``.
+    Columns follow ``features[0].names``.
     """
     n = len(features)
-    n_h, n_u, n_uh = len(HOURLY_FEATURES), len(UNIT_FEATURES), len(UNIT_HOURLY_FEATURES)
+    first = features[0]
+    n_h, n_u, n_uh = len(first.hourly_names), len(first.unit_names), len(first.unit_hourly_names)
     out = np.empty((n, C.N_UNITS, C.N_HOURS, n_h + n_u + n_uh), dtype=np.float32)
     for i, f in enumerate(features):
+        if f.names != first.names:
+            raise ValueError("All cases must use the same feature set")
         out[i, :, :, :n_h] = f.hourly[None, :, :]
         out[i, :, :, n_h : n_h + n_u] = f.unit[:, None, :]
         out[i, :, :, n_h + n_u :] = f.unit_hourly

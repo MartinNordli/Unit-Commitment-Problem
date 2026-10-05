@@ -15,6 +15,8 @@ Eksperimentlogg: `experiments/ledger.md`.
   iCloud setter `hidden`-flagg på punktmapper (Python ignorerer da `.pth`-filen), henter tilbake slettede `.venv`-mapper som ikke-nedlastede plassholdere (da henger `uv run`), og omdøper en `.venv`-symlenke til `.venv 2` ved konflikt.
   Miljøet må derfor ligge utenfor prosjektmappen og velges med miljøvariabelen, ikke med en `.venv` i prosjektet.
 - Tester: `uv run pytest -q`.
+- Worktrees legges i `~/worktrees/sintef/<navn>` (utenfor iCloud).
+  Der kjøres alt med `PYTHONPATH=src` (ellers importeres hovedmappens kode via det delte miljøet) og `UCPRED_DATA_DIR=<hovedmappe>/data`.
 - Evaluering (eneste lovlige vei): `uv run python -m ucpred.run_cv --config experiments/configs/<exp_id>.yaml --folds {tuning|all|forward} --seeds 0,1,2`
 - Folder regenereres (bare mennesket, ved harness-endring): `uv run python -m ucpred.cv --write`
 - Harness-lås oppdateres (bare mennesket): `uv run python -m ucpred.harness_lock --write`

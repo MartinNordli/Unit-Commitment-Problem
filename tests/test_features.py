@@ -87,3 +87,15 @@ def test_build_all_cases_is_fast(builder, static, raw):
     for w in builder.build_all(raw.test_cases):
         build_features(w, static)
     assert time.perf_counter() - t < 30
+
+
+def test_feature_names_travel_with_features(builder, static):
+    f = build_features(builder.build(1, pd.Timestamp("2018-03-01", tz="UTC")), static)
+    assert f.names == FEATURE_NAMES
+    g = f.extend(hourly={"h": np.arange(168)}, unit={"u": np.arange(14)}, unit_hourly={"uh": np.ones((14, 168))})
+    assert g.names == HOURLY_FEATURES + ("h",) + UNIT_FEATURES + ("u",) + UNIT_HOURLY_FEATURES + ("uh",)
+    X = to_long([g]).reshape(14, 168, -1)
+    assert (X[:, :, g.names.index("u")] == np.arange(14)[:, None]).all()
+    assert (X[:, :, g.names.index("h")] == np.arange(168)[None, :]).all()
+    with pytest.raises(ValueError):
+        to_long([f, g])
