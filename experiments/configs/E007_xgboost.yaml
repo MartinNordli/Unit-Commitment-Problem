@@ -1,0 +1,18 @@
+exp_id: E007_xgboost
+description: XGBoost (hist, lossguide) on the base features with settings matched to E000 where they correspond; second GBDT family for the ensemble.
+features: base
+n_threads: 4
+model:
+  type: xgb
+  num_boost_round: 300
+  params:
+    eta: 0.08
+    grow_policy: lossguide
+    max_leaves: 63
+    max_depth: 0
+    min_child_weight: 50
+    subsample: 0.5
+    colsample_bytree: 0.8
+    lambda: 1.0
+    max_bin: 256
+    max_cat_to_onehot: 1

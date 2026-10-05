@@ -18,4 +18,8 @@ def build_model(model_cfg: dict, n_threads: int):
         from .baselines import RandomForestModel
 
         return RandomForestModel(model_cfg, n_threads)
+    if kind == "xgb":
+        from .xgb import XGBModel
+
+        return XGBModel(model_cfg, n_threads)
     raise ValueError(f"Unknown model type {kind!r}")

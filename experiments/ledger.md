@@ -114,3 +114,11 @@ Tall hentes uendret fra `results/*.json`.
 - Tuning: results/E006_logreg__tuning__269d255.json  OOF = 0.89708, ΔOOF = -0.05083 (stop); per fold 2018 -0.05649, 2020 -0.02776, 2022 -0.07093; Δnivå -0.04602, Δtiming -0.01842; kjøretid 29 s, 3.1 GB
 - Tuning: results/E006_rf__tuning__269d255.json  OOF = 0.93927, ΔOOF = -0.00864 (stop); per fold 2018 -0.00679, 2020 -0.01456, 2022 -0.00750; Δnivå -0.00704, Δtiming -0.00781; kjøretid 814 s, 2.0 GB
 - Beslutning og lærdom: Logistisk regresjon 0.897 og Random Forest 0.939 mot LightGBM 0.948 på tuning. Gapet viser verdien av ikke-lineære samspill og boosting; tallene brukes i rapporten.
+
+## E007 XGBoost som andre GBDT-familie
+- Status: kjører
+- Agent: orkestrator (Opus), sekvensielt
+- Hypotese: Ingen gate mot E000 som enkeltmodell. XGBoost med tilsvarende innstillinger som E000 gir en annen GBDT-familie med ulik splittlogikk, til ensemblet i fase 6.
+- Begrunnelse: plan fase 4b (diversitet i ensemblet).
+- Endring: `models/xgb.py` (modelltype `xgb`, hist og lossguide med 63 blader, kategorisk enhet og kraftverk). Parametre satt for å ligne E000, ikke tunet.
+- Notebook-kjøretid: avhenger av ensemblet; måles i denne kjøringen.
