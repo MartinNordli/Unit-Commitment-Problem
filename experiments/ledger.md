@@ -196,6 +196,18 @@ Tall hentes uendret fra `results/*.json`.
 - Menneskets beslutning 2026-10-06: behold E009. Forbedringene er ikke store nok til å bryte 6/8-regelen.
 - Kode: ikke flettet inn i main. Grenen `exp/E010-scale-free` beholdes slik at resultatet kan spores til commiten.
 
+## E012 Nøstet logit-ensemble av LightGBM, UC-Net og XGBoost
+- Status: lovende på tuning, venter på OOF for `all`
+- Agent: orkestrator (Opus)
+- Hypotese: E009 (LightGBM) og E008 (UC-Net) feiler på ulike enheter, så et vektet logit-snitt slår begge.
+- Begrunnelse: E008-rapporten (UC-Net best på Tokke G1-G4 og Hogga, E009 best på de små oppstrømsverkene).
+- Endring: `ensemble.py` (vekter på simplex-rutenett, steg 0.05, tilpasset nøstet over harness-foldene; sjekksum for hver medlemsfil).
+- Tuning: results/ensemble__lgbm_ucnet_xgb__tuning__b601953.json  nøstet OOF = 0.97330 mot beste medlem 0.95978 (E008 seed-ensemble), +0.01352
+  - Per fold: 2018 0.97480, 2020 0.95884, 2022 0.97950. Vekter (E009/E008/E007) 0.55/0.40/0.05, 0.50/0.50/0.00, 0.50/0.45/0.05; på alle folder 0.50/0.45/0.05.
+- Revisor: GODKJENT 2026-10-06. Vektene tilpasses uten foldens etiketter, radene matcher, og medlemmenes OOF er rene.
+  Punkt 12 (+0.0135) undersøkt: en fast 50/50-blanding uten tilpasning gir like mye, logit-korrelasjonen E009/E008 er 0.85 (E009/E007 0.98), og snitt-AUC per enhet stiger fra 0.954 til 0.972.
+- Neste: UC-Net og XGBoost på E009-trekkene på `all`, deretter ensemblet på alle 8 folder. XGBoost tilfører nesten ingenting.
+
 ## A001 Adversarial validation: trening (2015-2022) mot test (2023-24)
 - Status: analyse (ingen gate)
 - Agent: orkestrator (Opus)
