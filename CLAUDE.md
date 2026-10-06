@@ -35,6 +35,8 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Aldri tankestrek (em dash) i tekst.
 
 ## Gjeldende beste konfigurasjon
+- Prediktor: nøstet logit-ensemble E012 av E009 (vekt 0.55) og E008 UC-Net (0.45), `results/ensemble__lgbm_ucnet__all__c36d784.json`.
+  Nøstet OOF `all` 0.97847, bedre enn begge medlemmene i alle 8 år. Innsendingsfil `ensemble__lgbm_ucnet__824716d.csv`.
 - E009 (`experiments/configs/E009_hydraulic_be_global.yaml`): E000-modellen på grunnstamme + hydraulisk tilstand + global break-even.
   OOF `all` 0.96295 (seed-ensemble 0.96365), `tuning` 0.95759. Referanse for nye trekkhypoteser. E000 (`all` 0.95415) er modellreferansen med frosne hyperparametre.
 
@@ -51,6 +53,7 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Haukelis `fill_up` i grunnstammen måler Vatjern, som har konstant volum; det reelle magasinet (Langeidvatn) kommer inn via `hyd_*`-trekkene (E003).
 - Break-even (E001) og hydraulisk tilstand (E003) er nesten additive (E009). Break-even hjelper Vinje, men koster litt for Tokke G2-G4.
 - Stage-1 nivåmodell (E002), tilsigsanomali og restriksjoner (E004) og monotone constraints (E005) ga ingenting målbart.
+- Optuna på tuning-foldene (T001) ga gevinst bare på de foldene som valgte parametrene; E000-parametrene ligger nær et flatt optimum. Les alltid de fem rene foldene separat.
 - Gate-commiter forsvinner ved rebase; taggene `result-<hash>` holder dem tilgjengelige.
 - 6/8-regelen i gate holdes også når samlet OOF øker og dårligste fold løftes (E010); små gevinster er ikke grunn til unntak.
 - macOS: to OpenMP-runtimer i én prosess (torch sin og Homebrews for LightGBM/XGBoost) gir vranglås eller segfault. Én felles runtime via `DYLD_LIBRARY_PATH` i `.env` løser det; `DYLD_*` fjernes når prosessen startes gjennom SIP-beskyttede programmer i `/usr/bin` (f.eks. `env`, `perl`).
@@ -60,10 +63,11 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Ferdig: fase 0-3, trekkhypotesene E001-E005 og E009, baselines (E006) og XGBoost (E007). Se `experiments/ledger.md`.
 - Ferdig: E008 UC-Net (tuning 0.95272, under E009 alene, men sterk på Tokke G2-G4 der GBDT er svakest; ensemblekandidat).
 - Forkastet: E010 skalafrie trekk (feilet gate 4/8; mennesket valgte å beholde E009).
-- Pågår: fase 5, Optuna-tuning av LightGBM (søkerom godkjent 2026-10-06).
+- Ferdig: E012 ensemble E009 + E008 (nøstet `all` 0.97847, 8/8 folder).
+- Ferdig: T001 Optuna-tuning (E011): gate 6/8 formelt, men ingen gevinst på de fem rene foldene. Venter på menneskets avgjørelse; anbefaling er å beholde E009.
 - Åpent spørsmål til mennesket: volumendringen passer best med tilsiget 1-1,5 døgn senere. Er `volume[start]` startvolumet SHOP fikk?
 - Deretter, i rekkefølge:
   1. Første Kaggle-fil (E009) er lastet opp: offentlig LB 0.97252 mot CV 0.96295. Toppen ligger rundt 0.99, men målet er robusthet, ikke LB-jakt (`submissions/log.md`).
-  2. Fase 5: Optuna-tuning av LightGBM, deretter XGBoost.
-  3. Fase 6: ensemble av LightGBM, XGBoost og UC-Net i logit-rom, nøstet validert.
+  2. Ensemblefilen (E012) venter på opplasting av mennesket.
+  3. Fase 5-6 er i praksis ferdige; XGBoost-tuning droppes (vekt 0-0.05 i ensemblet).
   4. Fase 7-9: robusthet og tolkning, korte notebooks, figurer og tabeller til rapporten.
