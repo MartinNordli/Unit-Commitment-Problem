@@ -17,7 +17,8 @@ def small(raw, builder):
 
 def test_xgb_fit_predict_deterministic(small):
     cfg = {"type": "xgb", "num_boost_round": 10, "params": {"max_depth": 4}}
-    preds = [build_model(cfg, 2).fit(small.subset(np.arange(30)), seed=1).predict(small.subset(np.arange(30, 40))) for _ in range(2)]
+    train, valid = small.subset(np.arange(30)), small.subset(np.arange(30, 40))
+    preds = [build_model(cfg, 2).fit(train, seed=1).predict(valid) for _ in range(2)]
     assert preds[0].shape == (10, C.N_UNITS, C.N_HOURS)
     assert np.isfinite(preds[0]).all()
     np.testing.assert_array_equal(preds[0], preds[1])

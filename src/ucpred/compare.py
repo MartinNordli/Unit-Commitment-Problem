@@ -25,15 +25,16 @@ def compare(cand: dict, ref: dict, noise: float) -> dict:
     delta = cand["oof_auc"] - ref["oof_auc"]
     n_better = sum(d > 0 for d in fold_delta.values())
     worst = min(fold_delta.values())
+    cd, rd = cand["diagnostics"], ref["diagnostics"]
     out = {
         "view": cand["folds"],
         "delta_oof": delta,
         "fold_delta": fold_delta,
         "n_better": n_better,
         "n_folds": len(fold_delta),
-        "delta_level": cand["diagnostics"]["level_auc"] - ref["diagnostics"]["level_auc"],
-        "delta_timing": cand["diagnostics"]["timing_auc"] - ref["diagnostics"]["timing_auc"],
-        "unit_delta": {u: cand["diagnostics"]["per_unit"][u] - ref["diagnostics"]["per_unit"][u] for u in ref["diagnostics"]["per_unit"]},
+        "delta_level": cd["level_auc"] - rd["level_auc"],
+        "delta_timing": cd["timing_auc"] - rd["timing_auc"],
+        "unit_delta": {u: cd["per_unit"][u] - auc for u, auc in rd["per_unit"].items()},
         "runtime_ratio": cand["runtime_s"] / ref["runtime_s"],
     }
     if cand["folds"] == "all":
@@ -49,10 +50,12 @@ def format_report(name: str, c: dict) -> str:
     folds = ", ".join(f"{k} {v:+.5f}" for k, v in c["fold_delta"].items())
     units = sorted(c["unit_delta"].items(), key=lambda kv: kv[1])
     lines = [
-        f"{name} [{c['view']}]: dOOF {c['delta_oof']:+.5f}, better in {c['n_better']}/{c['n_folds']} folds -> {c['verdict']} ({c['rule']})",
+        f"{name} [{c['view']}]: dOOF {c['delta_oof']:+.5f}, better in {c['n_better']}/{c['n_folds']} folds"
+        f" -> {c['verdict']} ({c['rule']})",
         f"  folds: {folds}",
         f"  level {c['delta_level']:+.5f}, timing {c['delta_timing']:+.5f}, runtime x{c['runtime_ratio']:.2f}",
-        f"  units worst: {', '.join(f'{u} {d:+.4f}' for u, d in units[:3])}; best: {', '.join(f'{u} {d:+.4f}' for u, d in units[-3:])}",
+        f"  units worst: {', '.join(f'{u} {d:+.4f}' for u, d in units[:3])};"
+        f" best: {', '.join(f'{u} {d:+.4f}' for u, d in units[-3:])}",
     ]
     return "\n".join(lines)
 

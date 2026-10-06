@@ -32,7 +32,7 @@ class StaticContext:
     inflow_climatology: np.ndarray  # (366, n_inflow) mean inflow per day of year, 1958-2014
 
     @classmethod
-    def from_raw(cls, raw: RawData) -> "StaticContext":
+    def from_raw(cls, raw: RawData) -> StaticContext:
         hist = raw.inflow.loc[:CLIMATOLOGY_END]
         clim = hist.groupby(hist.index.dayofyear).mean().reindex(range(1, 367)).ffill()
         return cls(topology=Topology(raw.topology), schema=raw.schema, inflow_climatology=clim.to_numpy())
@@ -66,7 +66,7 @@ class CaseFeatures:
         hourly: dict[str, np.ndarray] | None = None,
         unit: dict[str, np.ndarray] | None = None,
         unit_hourly: dict[str, np.ndarray] | None = None,
-    ) -> "CaseFeatures":
+    ) -> CaseFeatures:
         """Append named columns: hourly values (168,), unit values (14,) or unit-hourly values (14, 168)."""
 
         def add(arr, names, new):

@@ -224,7 +224,7 @@ class CaseWindowBuilder:
         )
 
     def build_all(self, cases: pd.DataFrame) -> list[CaseWindow]:
-        return [self.build(r, s) for r, s in zip(cases[C.ID_COL], cases["start"])]
+        return [self.build(r, s) for r, s in zip(cases[C.ID_COL], cases["start"], strict=True)]
 
 
 def parse_target_column(col: str) -> tuple[str, int]:

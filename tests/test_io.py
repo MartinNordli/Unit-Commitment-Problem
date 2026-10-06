@@ -65,7 +65,9 @@ def test_window_ignores_data_outside_horizon(raw):
         out.loc[rows] = out.loc[rows] + 1000.0
         return out
 
-    outside_h = lambda idx: (idx < start) | (idx >= end)
+    def outside_h(idx):
+        return (idx < start) | (idx >= end)
+
     perturbed.price = shift_rows(raw.price, outside_h(raw.price.index))
     perturbed.inflow = shift_rows(raw.inflow, outside_h(raw.inflow.index))
     perturbed.min_flow = shift_rows(raw.min_flow, outside_h(raw.min_flow.index))

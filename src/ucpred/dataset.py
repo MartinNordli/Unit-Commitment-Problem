@@ -18,7 +18,7 @@ class CaseData:
     def __len__(self) -> int:
         return len(self.run_nos)
 
-    def subset(self, idx: np.ndarray) -> "CaseData":
+    def subset(self, idx: np.ndarray) -> CaseData:
         return CaseData(
             run_nos=self.run_nos[idx],
             features=[self.features[i] for i in idx],

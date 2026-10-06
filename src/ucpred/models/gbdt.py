@@ -17,7 +17,7 @@ class LGBMModel:
         self.n_threads = n_threads
         self.booster: lgb.Booster | None = None
 
-    def fit(self, train: CaseData, seed: int) -> "LGBMModel":
+    def fit(self, train: CaseData, seed: int) -> LGBMModel:
         params = {
             "objective": "binary",
             "verbose": -1,
@@ -30,9 +30,8 @@ class LGBMModel:
         X = to_long(train.features)
         y = train.y.reshape(-1).astype(np.float32)
         names = list(train.features[0].names)
-        ds = lgb.Dataset(
-            X, label=y, feature_name=names, categorical_feature=[c for c in CATEGORICAL if c in names], free_raw_data=True
-        )
+        categorical = [c for c in CATEGORICAL if c in names]
+        ds = lgb.Dataset(X, label=y, feature_name=names, categorical_feature=categorical, free_raw_data=True)
         self.booster = lgb.train(params, ds, num_boost_round=self.num_boost_round)
         return self
 

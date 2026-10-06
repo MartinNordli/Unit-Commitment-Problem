@@ -14,6 +14,7 @@ Eksperimentlogg: `experiments/ledger.md`.
   Prosjektet ligger i `~/Projects/Course project/sintef_project` (flyttet ut av iCloud 2026-10-06).
   Miljøet ligger utenfor prosjektmappen fordi hovedmappen og alle worktrees deler det.
 - Tester: `uv run pytest -q`.
+- Lint: `uvx ruff check src tests` (regler i `pyproject.toml`; ruff er verktøy, ikke prosjektavhengighet).
 - Sammenligning mot referanse med gate-reglene: `uv run python -m ucpred.compare results/<kandidat>.json --ref results/<referanse>.json --noise <støynivå>`.
 - Worktrees legges i `~/worktrees/sintef/<navn>`.
   Der kjøres alt med `PYTHONPATH=src` (ellers importeres hovedmappens kode via det delte miljøet) og `UCPRED_DATA_DIR=<hovedmappe>/data`.

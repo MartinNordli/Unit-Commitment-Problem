@@ -25,7 +25,7 @@ class XGBModel:
             enable_categorical=True, nthread=self.n_threads,
         )
 
-    def fit(self, train: CaseData, seed: int) -> "XGBModel":
+    def fit(self, train: CaseData, seed: int) -> XGBModel:
         params = {
             "objective": "binary:logistic",
             "tree_method": "hist",

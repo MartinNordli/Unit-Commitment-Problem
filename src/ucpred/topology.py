@@ -78,7 +78,11 @@ class Topology:
             self._edges[(c["from_type"], c["from"])].append((c["to_type"], c["to"]))
 
         gen_to_plant = {
-            src: dst for (st, src), outs in self._edges.items() if st == "generator" for (dt, dst) in outs if dt == "plant"
+            src: dst
+            for (st, src), outs in self._edges.items()
+            if st == "generator"
+            for (dt, dst) in outs
+            if dt == "plant"
         }
         self.generators = {}
         for name, g in model["generator"].items():

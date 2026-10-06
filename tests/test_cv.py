@@ -8,7 +8,7 @@ from ucpred.cv import PURGE_DAYS, generate_folds, load_folds, read_folds
 
 @pytest.fixture(scope="module")
 def start_of(raw):
-    return dict(zip(raw.train_cases[C.ID_COL], raw.train_cases["start"]))
+    return dict(zip(raw.train_cases[C.ID_COL], raw.train_cases["start"], strict=True))
 
 
 def test_folds_file_matches_data(raw):

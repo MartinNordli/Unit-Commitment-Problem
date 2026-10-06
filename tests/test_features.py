@@ -51,7 +51,10 @@ def test_features_ignore_data_outside_window(raw, static, feature_set):
         return out
 
     pert = raw.__class__(**vars(raw))
-    out_h = lambda idx: (idx < start) | (idx >= end)
+
+    def out_h(idx):
+        return (idx < start) | (idx >= end)
+
     pert.price = shift_rows(raw.price, out_h(raw.price.index))
     pert.inflow = shift_rows(raw.inflow.loc["2015":], out_h(raw.inflow.loc["2015":].index))
     pert.min_flow = shift_rows(raw.min_flow, out_h(raw.min_flow.index))
@@ -86,7 +89,8 @@ def test_long_format_row_order(builder, static, raw):
     grid = X.reshape(3, 14, 168, -1)
     assert (grid[:, :, :, unit_col] == np.arange(14)[None, :, None]).all()
     assert (grid[:, :, :, hour_col] == np.arange(168)[None, None, :]).all()
-    np.testing.assert_array_equal(grid[2, 5, 17], np.concatenate([feats[2].hourly[17], feats[2].unit[5], feats[2].unit_hourly[5, 17]]))
+    expected = np.concatenate([feats[2].hourly[17], feats[2].unit[5], feats[2].unit_hourly[5, 17]])
+    np.testing.assert_array_equal(grid[2, 5, 17], expected)
 
 
 def test_build_all_cases_is_fast(builder, static, raw):

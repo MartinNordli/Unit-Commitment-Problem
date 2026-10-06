@@ -37,3 +37,16 @@ packages = ["src/ucpred"]
 testpaths = ["tests"]
 pythonpath = ["src", "."]
 markers = ["slow: tests that load the full dataset or train models"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+# The competition metric is kept verbatim as provided by the course.
+extend-exclude = ["kaggle_metric.py"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.lint.per-file-ignores]
+# Locked harness file (harness.lock); it only changes when the harness is re-approved.
+"src/ucpred/run_cv.py" = ["E501", "UP017"]
