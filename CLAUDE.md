@@ -34,7 +34,8 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Aldri tankestrek (em dash) i tekst.
 
 ## Gjeldende beste konfigurasjon
-- E000 referanse-LightGBM: OOF `all` 0.95415, `tuning` 0.94791 (se ledger).
+- E009 (`experiments/configs/E009_hydraulic_be_global.yaml`): E000-modellen på grunnstamme + hydraulisk tilstand + global break-even.
+  OOF `all` 0.96295 (seed-ensemble 0.96365), `tuning` 0.95759. Referanse for nye trekkhypoteser. E000 (`all` 0.95415) er modellreferansen med frosne hyperparametre.
 
 ## Støynivå
 - 0.00084: std av samlet OOF-AUC over 5 seeds for E000 på `tuning` (`results/E000_reference_lgbm__tuning__904f821.json`).
@@ -46,12 +47,18 @@ Eksperimentlogg: `experiments/ledger.md`.
 ## Lærdommer
 - Vannverdiene har 9 unike serier, én per første kraftverk nedstrøms (lokal energiverdi i SHOP).
 - Fremtidige historiske volumer ga ingen gevinst i utforskningen og er sperret ute.
+- Haukelis `fill_up` i grunnstammen måler Vatjern, som har konstant volum; det reelle magasinet (Langeidvatn) kommer inn via `hyd_*`-trekkene (E003).
+- Break-even (E001) og hydraulisk tilstand (E003) er nesten additive (E009). Break-even hjelper Vinje, men koster litt for Tokke G2-G4.
+- Stage-1 nivåmodell (E002), tilsigsanomali og restriksjoner (E004) og monotone constraints (E005) ga ingenting målbart.
+- Gate-commiter forsvinner ved rebase; taggene `result-<hash>` holder dem tilgjengelige.
 
 ## Status og neste steg (oppdateres ved hver pause)
-- Sist oppdatert: 2026-10-05. Gren: `main`.
-- Ferdig: første oppdrag (fase 0-3). Harness, EDA, grunnstamme og E000-referanse er committet. Se `experiments/ledger.md`.
-- Harnessen er godkjent av mennesket 2026-10-05 og låst med `harness.lock` og `.claude/settings.json`.
+- Sist oppdatert: 2026-10-06. Gren: `main`.
+- Ferdig: fase 0-3, trekkhypotesene E001-E005 og E009, baselines (E006) og XGBoost (E007). Se `experiments/ledger.md`.
+- Pågår: E008 UC-Net på `exp/E008-ucnet` (med OpenMP-fiksen og `.env`).
+- Åpent spørsmål til mennesket: volumendringen passer best med tilsiget 1-1,5 døgn senere. Er `volume[start]` startvolumet SHOP fikk?
 - Deretter, i rekkefølge:
-  2. Registrer og kjør hypoteser mot E000: E001 break-even (lokal, global, kun oppstrøms, lært vekting; EDA viste at ingen konvensjon forklarer Vinje, Haukeli, Kjela, Vesle Kjela), E002 stage-1 nivåmodell, E003 hydraulisk tilstand, E004 tilsigsanomali og restriksjoner, E005 monotone constraints.
-  3. Baselines for rapporten (logistisk regresjon, Random Forest) og XGBoost.
-  4. Prediksjonsskript for test (trening på alle data) for første Kaggle-innlevering. Bare mennesket sender inn.
+  1. Første Kaggle-fil fra E009 (`ucpred.submit`). Bare mennesket sender inn.
+  2. Fase 5: Optuna-tuning av LightGBM (og XGBoost) på E009-trekkene. Søkerommet godkjennes av mennesket først.
+  3. Fase 6: ensemble av LightGBM, XGBoost og UC-Net i logit-rom, nøstet validert.
+  4. Fase 7-9: robusthet og tolkning, korte notebooks, figurer og tabeller til rapporten.
