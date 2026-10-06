@@ -1,0 +1,19 @@
+exp_id: E011_lgbm_tuned
+description: E009_hydraulic_be_global with parameters from Optuna study T001_lgbm_e009
+  (trial 64).
+features: hydraulic_be_global
+n_threads: 4
+model:
+  type: lgbm
+  num_boost_round: 406
+  params:
+    learning_rate: 0.03194775153745346
+    num_leaves: 339
+    min_data_in_leaf: 2891
+    feature_fraction: 0.5875576042472979
+    bagging_fraction: 0.67203229189636
+    bagging_freq: 1
+    lambda_l2: 2.2173175088986663
+    max_bin: 79
+    lambda_l1: 6.0548615735603
+    path_smooth: 47.243330794747166

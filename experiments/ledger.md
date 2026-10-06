@@ -229,10 +229,14 @@ Tall hentes uendret fra `results/*.json`.
   Kandidat for robusthetshypotese: erstatte absolutte pris- og vannverdinivåer med skalafrie størrelser (rang, z, margin mot break-even), vurdert med gate-reglene og dårligste fold.
 
 ## T001 Optuna-tuning av LightGBM på E009-trekkene
-- Status: kjører
+- Status: fullført, E011 til gate
 - Agent: orkestrator (Opus)
 - Formål: fase 5. Finne LightGBM-parametre som er bedre og mer stabile over tuning-foldene enn de frosne E000-parametrene.
 - Søkerom: `experiments/tuning/T001_lgbm.yaml`, godkjent av mennesket 2026-10-06 (num_leaves 31-511, min_data_in_leaf 100-20000, learning_rate 0.02-0.15, runder 200-2000, feature_fraction 0.5-1.0, bagging_fraction 0.4-1.0, lambda_l1/l2 0.001-10, max_bin 63-511, path_smooth 0-50).
 - Metode: `python -m ucpred.tune`. Multivariat TPE, median-pruning per fold, JournalStorage, 2 arbeidere × 40 forsøk, 4 tråder hver, seed 0. Mål: snitt minus 0.5 · std av AUC over tuning-foldene.
 - Evaluering: beste forsøk eksporteres som E011_lgbm_tuned og kjøres med run_cv på `tuning` og `all`. Tuning-foldene valgte parametrene, så de fem andre foldene i `all` er den rene kontrollen.
 - Notebook-kjøretid: avhenger av valgte runder og blader; måles ved gate.
+- Studie: results/T001_lgbm_e009__824716d.json  80 forsøk, 32 fullført, 48 beskåret. Beste forsøk 64: mål 0.95468 (2018 0.95842, 2020 0.94893, 2022 0.96897), seed 0.
+  - Parametre: 406 runder, learning_rate 0.032, num_leaves 339, min_data_in_leaf 2891, feature_fraction 0.59, bagging_fraction 0.67, lambda_l1 6.05, lambda_l2 2.22, max_bin 79, path_smooth 47.2.
+  - De ti beste forsøkene ligger på et flatt platå (0.9535 til 0.9547) med samme mønster: lav læringsrate (0.027-0.036), store trær (295-488 blader), sterk glatting (path_smooth nær 50) og feature_fraction rundt 0.6.
+  - Eksportert som `experiments/configs/E011_lgbm_tuned.yaml`.
