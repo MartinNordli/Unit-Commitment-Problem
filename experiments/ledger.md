@@ -152,3 +152,14 @@ Tall hentes uendret fra `results/*.json`.
   - Enheter mot E000: Vinje G1-G3 +0.019 til +0.037; Hogga_G1 -0.016, Tokke_G4 -0.011, Tokke_G3 -0.009.
   - Lærdom: forward-AUC er bit-identisk med 2022-folden i `all`, fordi 2022 er siste år og LOYO-2022 også trener på 2015-2021. Visningen gir derfor ingen ny informasjon i dagens harness.
     Tapet for Hogga og Tokke i 2022 kommer fra break-even-trekkene (samme mønster som E001) og er en kandidat for en egen robusthetshypotese.
+
+## A001 Adversarial validation: trening (2015-2022) mot test (2023-24)
+- Status: analyse (ingen gate)
+- Agent: orkestrator (Opus)
+- Formål: revisorens punkt 11 og fase 7. Hvilke trekk skiller testårene fra treningsårene, og bærer E009-trekkene ekstra risiko?
+- Metode: `python -m ucpred.adversarial --features <sett>`. Én rad per (case, enhet) med ukesnitt av timetrekk; LightGBM med 5 folder gruppert på case; KS per trekk.
+- Resultater: results/adversarial__base__1fa0c6e.json AUC 0.9974; results/adversarial__hydraulic_be_global__1fa0c6e.json AUC 0.9981.
+  - Sterkest skift (KS): `week_price_iqr_asinh` 0.685, `week_price_mean_asinh` 0.430, `price_dev_25h` 0.397, `price_asinh` 0.355, `wv_up_asinh` 0.291, `wv_down_asinh` 0.230. Alle er i grunnstammen.
+  - `hyd_*`: KS 0.030-0.070. `be_global_*`: KS 0.033-0.204, lavere enn de rå vannverdiene.
+- Lærdom: Testårene er et annet prisregime (høyere og mer volatile priser), og det er de absolutte prisnivå-trekkene som skiller dem. E009-trekkene øker ikke skiftet; de hydrauliske er blant de mest stabile.
+  Kandidat for robusthetshypotese: erstatte absolutte pris- og vannverdinivåer med skalafrie størrelser (rang, z, margin mot break-even), vurdert med gate-reglene og dårligste fold.
