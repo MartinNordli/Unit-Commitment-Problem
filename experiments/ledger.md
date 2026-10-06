@@ -229,7 +229,7 @@ Tall hentes uendret fra `results/*.json`.
   Kandidat for robusthetshypotese: erstatte absolutte pris- og vannverdinivåer med skalafrie størrelser (rang, z, margin mot break-even), vurdert med gate-reglene og dårligste fold.
 
 ## T001 Optuna-tuning av LightGBM på E009-trekkene
-- Status: fullført, E011 til gate
+- Status: gate bestått formelt (6/8), men ingen gevinst på de fem rene foldene; E011 tas ikke i bruk før mennesket har avgjort
 - Agent: orkestrator (Opus)
 - Formål: fase 5. Finne LightGBM-parametre som er bedre og mer stabile over tuning-foldene enn de frosne E000-parametrene.
 - Søkerom: `experiments/tuning/T001_lgbm.yaml`, godkjent av mennesket 2026-10-06 (num_leaves 31-511, min_data_in_leaf 100-20000, learning_rate 0.02-0.15, runder 200-2000, feature_fraction 0.5-1.0, bagging_fraction 0.4-1.0, lambda_l1/l2 0.001-10, max_bin 63-511, path_smooth 0-50).
@@ -240,3 +240,13 @@ Tall hentes uendret fra `results/*.json`.
   - Parametre: 406 runder, learning_rate 0.032, num_leaves 339, min_data_in_leaf 2891, feature_fraction 0.59, bagging_fraction 0.67, lambda_l1 6.05, lambda_l2 2.22, max_bin 79, path_smooth 47.2.
   - De ti beste forsøkene ligger på et flatt platå (0.9535 til 0.9547) med samme mønster: lav læringsrate (0.027-0.036), store trær (295-488 blader), sterk glatting (path_smooth nær 50) og feature_fraction rundt 0.6.
   - Eksportert som `experiments/configs/E011_lgbm_tuned.yaml`.
+- E011 tuning: results/E011_lgbm_tuned__tuning__6d02c7b.json  OOF = 0.96022, ΔOOF mot E009 = +0.00263 (to gate); per fold 2018 +0.00217, 2020 +0.00286, 2022 +0.00407. Optimistisk: disse foldene valgte parametrene.
+- E011 all: results/E011_lgbm_tuned__all__6d02c7b.json  OOF = 0.96389, ΔOOF = +0.00095, bedre i 6/8 folder (pass); seed-ensemble 0.96420 (E009 0.96365).
+  - Per fold: 2015 +0.00022, 2016 -0.00073, 2017 -0.00039, 2018 +0.00217, 2019 +0.00009, 2020 +0.00286, 2021 +0.00012, 2022 +0.00407.
+  - De fem rene foldene (2015, 2016, 2017, 2019, 2021): snitt -0.00014, alle under støynivået. Hele gevinsten ligger i foldene som valgte parametrene.
+  - Kjøretid 4433 s mot 1128 s for E009, men målt mens UC-Net trente samtidig; maks RAM 2.6 GB.
+- Ensemble med E011 i stedet for E009: results/ensemble__lgbm_tuned_ucnet__all__6d02c7b.json  nøstet 0.97868 mot 0.97847 (+0.00021, under støy).
+  Rene folder +0.00005, +0.00008, -0.00006, -0.00005, +0.00005; gevinsten igjen bare i 2018 (+0.00041) og 2022 (+0.00099). Vektene uendret 0.55/0.45.
+- Beslutning og lærdom: tuningen ga ikke målbar gevinst utenfor foldene den ble tilpasset på, verken alene eller i ensemblet.
+  6/8 i gate oppnås fordi tre av de åtte foldene er selve tuning-foldene. Anbefaling: behold E009 i ensemblet (enklere og raskere, like god på ren data). Mennesket avgjør.
+  E000-parametrene ligger allerede nær et flatt optimum for disse trekkene.
