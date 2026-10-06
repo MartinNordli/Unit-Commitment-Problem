@@ -141,6 +141,9 @@ Tall hentes uendret fra `results/*.json`.
   - Std over seeds 0.00163 (E009 0.00042); seed-ensemble 0.95978 (E009 0.95848).
   - Enheter mot E009 (compare): best Tokke_G4 +0.0556, Tokke_G2 +0.0536, Tokke_G3 +0.0533; dårligst Vesle Kjela_G1 -0.0754, Lio_G1 -0.0570, Kjela_G1 -0.0569.
   - Per enhet (E008): Tokke_G1 0.98741, Tokke_G3 0.99105, Hogga_G1 0.97115, Vinje_G1 0.98147, Haukeli_G1 0.91957; Lio_G1 0.88436, Songa_G1 0.92461, Kjela_G1 0.91565, Vesle Kjela_G1 0.90879.
+- All: results/E008_ucnet__all__5cdfe98.json  OOF = 0.95893 (E009 0.96295), seed-ensemble 0.96404 (E009 0.96365), std over seeds 0.00024; kjøretid 14283 s, 2.0 GB
+  - Folder: 2015 0.95996, 2016 0.95846, 2017 0.96460, 2018 0.96309, 2019 0.97088, 2020 0.92992, 2021 0.96211, 2022 0.95705.
+  - Bedre enn E009 i 2016, 2018 og 2019, dårligere i de fem andre; tuning-foldene gjentas eksakt (deterministisk).
 - Tilfeldig-etikett-kontroll: results/E008_ucnet__labelcontrol__tuning__9108f90.json  OOF = 0.53952; folder 2018: 0.55965, 2020: 0.55938, 2022: 0.53804; per-enhet-AUC 0.43774 til 0.56704.
   - Samme bilde som E000 (0.54120): stokking av hele etikett-tensorer bevarer grunnrate og døgnmønster. Ingen tegn til lekkasje.
   - Kjøretid 6411 s, men maskinen gikk i dvale under siste fold (pmset: «Wake from Deep Idle» 14:37); de åtte første foldene tok om lag 270 s hver.
