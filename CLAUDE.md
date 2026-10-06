@@ -20,7 +20,7 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Worktrees legges i `~/worktrees/sintef/<navn>`.
   Der kjøres alt med `PYTHONPATH=src` (ellers importeres hovedmappens kode via det delte miljøet) og `UCPRED_DATA_DIR=<hovedmappe>/data`.
 - Evaluering (eneste lovlige vei): `uv run --env-file .env python -m ucpred.run_cv --config experiments/configs/<exp_id>.yaml --folds {tuning|all|forward} --seeds 0,1,2`
-- Testprediksjon for Kaggle (trening på alle data, snitt over seeds): `uv run --env-file .env python -m ucpred.submit --config experiments/configs/<exp_id>.yaml --seeds 0,1,2`. Skriver `artifacts/submissions/<exp_id>__<commit>.csv`, som føres i `submissions/log.md`. Bare mennesket laster opp.
+- Testprediksjon for Kaggle (trening på alle data, snitt over seeds): `uv run --env-file .env python -m ucpred.submit --config experiments/configs/<exp_id>.yaml --seeds 0,1,2`. Skriver `artifacts/submissions/<exp_id>__<commit>.csv`, som føres i `submissions/log.md`. Testsannsynlighetene lagres også i `artifacts/test_preds/`, og `--ensemble results/ensemble__<navn>__all__<commit>.json` blander dem med ensemblets vekter. Bare mennesket laster opp.
 - Folder regenereres (bare mennesket, ved harness-endring): `uv run --env-file .env python -m ucpred.cv --write`
 - Harness-lås oppdateres (bare mennesket): `uv run --env-file .env python -m ucpred.harness_lock --write`
 
