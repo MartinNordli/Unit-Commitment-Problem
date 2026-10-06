@@ -1,0 +1,112 @@
+{
+  "exp_id": "E004_inflow_constraints",
+  "commit": "7a804ee",
+  "config_hash": "98c5cc97078f",
+  "config": {
+    "exp_id": "E004_inflow_constraints",
+    "description": "E000 with inflow anomaly against the 1958-2014 climatology and min-flow and min-volume constraint features; model frozen to E000.",
+    "features": "inflow_constraints",
+    "n_threads": 4,
+    "model": {
+      "type": "lgbm",
+      "num_boost_round": 300,
+      "params": {
+        "learning_rate": 0.08,
+        "num_leaves": 63,
+        "min_data_in_leaf": 500,
+        "feature_fraction": 0.8,
+        "bagging_fraction": 0.5,
+        "bagging_freq": 1,
+        "lambda_l2": 1.0,
+        "max_bin": 255
+      }
+    }
+  },
+  "folds": "tuning",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "label_control": false,
+  "fold_sizes": {
+    "2018": {
+      "n_train": 2543,
+      "n_val": 365
+    },
+    "2020": {
+      "n_train": 2542,
+      "n_val": 366
+    },
+    "2022": {
+      "n_train": 2550,
+      "n_val": 365
+    }
+  },
+  "auc_per_fold": {
+    "2018": 0.9532223635665898,
+    "2020": 0.9229633514356094,
+    "2022": 0.9528107464465275
+  },
+  "auc_per_fold_per_seed": {
+    "2018": [
+      0.9537664692064356,
+      0.953777675983381,
+      0.9521229455099529
+    ],
+    "2020": [
+      0.9268211375504918,
+      0.9228536934515489,
+      0.9192152233047872
+    ],
+    "2022": [
+      0.9512432542280491,
+      0.9532133287303867,
+      0.9539756563811465
+    ]
+  },
+  "oof_auc": 0.9476238928020709,
+  "oof_auc_std_over_seeds": 0.0006914513713630885,
+  "oof_auc_per_seed": [
+    0.9481135629449903,
+    0.9481120821925426,
+    0.9466460332686798
+  ],
+  "oof_auc_seed_ensemble": 0.9486935207461077,
+  "mean": 0.942998820482909,
+  "std": 0.014168212593039761,
+  "worst_fold": {
+    "name": "2020",
+    "auc": 0.9229633514356094
+  },
+  "diagnostics": {
+    "per_unit": {
+      "Hogga_G1": 0.9524576200137129,
+      "Tokke_G1": 0.9437145567230746,
+      "Tokke_G2": 0.9228929574763818,
+      "Tokke_G3": 0.9334101086913462,
+      "Tokke_G4": 0.9233232647923668,
+      "Lio_G1": 0.9352709857801578,
+      "Byrte_G1": 0.9928422393362365,
+      "Vinje_G1": 0.9428587250989476,
+      "Vinje_G2": 0.9417044494071376,
+      "Vinje_G3": 0.9275899077335449,
+      "Haukeli_G1": 0.8580158544094096,
+      "Songa_G1": 0.9691701769514638,
+      "Kjela_G1": 0.9709754018257776,
+      "Vesle Kjela_G1": 0.9813757897851971
+    },
+    "per_year": {
+      "2018": 0.9539530604327648,
+      "2020": 0.9247427323462075,
+      "2022": 0.9539202885287532
+    },
+    "level_auc": 0.9203332302261615,
+    "timing_auc": 0.9429274089769123
+  },
+  "runtime_s": 528.2,
+  "feature_time_s": 3.0,
+  "max_rss_gb": 2.745,
+  "n_threads": 4,
+  "finished_at": "2026-10-05T22:16:37+00:00"
+}

@@ -1,0 +1,122 @@
+{
+  "exp_id": "E005_monotone",
+  "commit": "e7fa49f",
+  "config_hash": "5ae78ac1a36d",
+  "config": {
+    "exp_id": "E005_monotone",
+    "description": "E000 with monotone constraints, increasing in the price features and decreasing in the upstream water value.",
+    "features": "base",
+    "n_threads": 4,
+    "model": {
+      "type": "lgbm",
+      "num_boost_round": 300,
+      "params": {
+        "learning_rate": 0.08,
+        "num_leaves": 63,
+        "min_data_in_leaf": 500,
+        "feature_fraction": 0.8,
+        "bagging_fraction": 0.5,
+        "bagging_freq": 1,
+        "lambda_l2": 1.0,
+        "max_bin": 255,
+        "monotone_constraints_method": "intermediate"
+      },
+      "monotone": {
+        "price_asinh": 1,
+        "price_z": 1,
+        "price_rank_week": 1,
+        "price_rank_day": 1,
+        "margin_wv_up": 1,
+        "price_over_wv_up": 1,
+        "wv_up_asinh": -1
+      }
+    }
+  },
+  "folds": "tuning",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "label_control": false,
+  "fold_sizes": {
+    "2018": {
+      "n_train": 2543,
+      "n_val": 365
+    },
+    "2020": {
+      "n_train": 2542,
+      "n_val": 366
+    },
+    "2022": {
+      "n_train": 2550,
+      "n_val": 365
+    }
+  },
+  "auc_per_fold": {
+    "2018": 0.9520943459192122,
+    "2020": 0.9222054837183311,
+    "2022": 0.9564110702096267
+  },
+  "auc_per_fold_per_seed": {
+    "2018": [
+      0.9513369933919715,
+      0.9522362995582603,
+      0.9527097448074049
+    ],
+    "2020": [
+      0.9183960620398938,
+      0.9232621629280505,
+      0.9249582261870491
+    ],
+    "2022": [
+      0.9547741357892363,
+      0.958051031606066,
+      0.9564080432335778
+    ]
+  },
+  "oof_auc": 0.94858747421931,
+  "oof_auc_std_over_seeds": 0.0012412947635939528,
+  "oof_auc_per_seed": [
+    0.9468378314324418,
+    0.9495859144784508,
+    0.9493386767470376
+  ],
+  "oof_auc_seed_ensemble": 0.9495395703735804,
+  "mean": 0.9435702999490566,
+  "std": 0.015209647302055117,
+  "worst_fold": {
+    "name": "2020",
+    "auc": 0.9222054837183311
+  },
+  "diagnostics": {
+    "per_unit": {
+      "Hogga_G1": 0.9455689786305521,
+      "Tokke_G1": 0.9522457696435749,
+      "Tokke_G2": 0.9306201190457586,
+      "Tokke_G3": 0.9422353533465428,
+      "Tokke_G4": 0.9322112154032656,
+      "Lio_G1": 0.9260366388420542,
+      "Byrte_G1": 0.9926222460981335,
+      "Vinje_G1": 0.9451847048571949,
+      "Vinje_G2": 0.9435400490819937,
+      "Vinje_G3": 0.9309277207359296,
+      "Haukeli_G1": 0.8643352081078981,
+      "Songa_G1": 0.9668877351582786,
+      "Kjela_G1": 0.9641288690379611,
+      "Vesle Kjela_G1": 0.978063008421756
+    },
+    "per_year": {
+      "2018": 0.9526691312197119,
+      "2020": 0.9239408041443602,
+      "2022": 0.9573753222360017
+    },
+    "level_auc": 0.9219897469463949,
+    "timing_auc": 0.940750207049739
+  },
+  "runtime_s": 30860.7,
+  "feature_time_s": 4.5,
+  "max_rss_gb": 3.418,
+  "n_threads": 4,
+  "finished_at": "2026-10-06T07:04:49+00:00"
+}

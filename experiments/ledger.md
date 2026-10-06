@@ -46,6 +46,19 @@ Tall hentes uendret fra `results/*.json`.
   - Kjøretid 1399 s (x1.64 mot E000), men kjørt parallelt med E003-gate på samme maskin, så tallet er ikke et rent mål på kostnaden.
 - Gate-beslutning: akseptert. Gevinsten er liten, men konsistent over alle 8 år og ligger i nivået, som forventet.
 
+## E002 Stage-1 nivåmodell for ukentlig på-andel
+- Status: forkastet
+- Agent: orkestrator (Opus), sekvensielt
+- Hypotese: En egen modell for ukentlig på-andel per (case, enhet), trent på ukeaggregater, gir timemodellen et bedre nivåsignal enn den lærer selv fra timerader.
+- Begrunnelse: EDA-funn #3: kjent på-andel alene gir AUC 0.966, og 59 % av (case, enhet) er konstant på eller av. E000 har nivå-AUC 0.934.
+- Forventet effekt: +0.002 til +0.006 OOF-AUC, mest på nivå-AUC.
+- Endring: `models/stage1.py` (ny modelltype `lgbm_stage1`). Nivåmodellen er LightGBM med `cross_entropy` på enhetstrekk og ukesammendrag (snitt, std, kvantiler) av timetrekkene.
+  Inne i hver treningsfold lages nivåprediksjonen nøstet med 5 sammenhengende blokker over `Run No` og 7 dagers purge, så timemodellen bare ser OOF-nivå. Timemodellen er frosset lik E000. Nivåmodellens parametre er satt på forhånd, ikke tunet.
+- Notebook-kjøretid: estimert +1 min (6 små nivåmodeller per trening).
+- Tuning: results/E002_stage1_level__tuning__7345441.json  OOF = 0.94628, ΔOOF = -0.00163 (stop); per fold 2018 -0.00150, 2020 -0.00242, 2022 -0.00371; Δnivå -0.00127, Δtiming -0.00007; kjøretid 567 s, 2.1 GB
+- Beslutning og lærdom: Nøstet nivåmodell gjør alle tre folder dårligere (ΔOOF -0.0016, Lio -0.015). Timemodellen lærer nivået minst like godt selv fra radene, og OOF-nivået fra 5 indre blokker er trolig for støyete. Kan komme tilbake som ny hypotese sammen med fysikktrekkene (nivåmodellen hadde bare grunnstammen).
+- Kode: ikke flettet inn i main. Grenen `exp/E002-stage1-level` beholdes slik at resultatet kan spores til commiten.
+
 ## E003 Hydraulisk tilstand i timer full drift
 - Status: akseptert
 - Agent: orkestrator (Opus), sekvensielt
@@ -66,3 +79,27 @@ Tall hentes uendret fra `results/*.json`.
   - Std over seeds 0.00044; seed-ensemble 0.96083. Trekktid 2.8 s, maks RAM 2.5 GB.
   - Kjøretid 1436 s (x1.68 mot E000), men kjørt parallelt med E001-gate på samme maskin, så tallet er ikke et rent mål på kostnaden.
 - Gate-beslutning: akseptert. Største og mest konsistente gevinst så langt, også i dårligste fold (2020: 0.92178 til 0.93772).
+
+## E004 Tilsigsanomali og restriksjoner
+- Status: forkastet
+- Agent: orkestrator (Opus), sekvensielt
+- Hypotese: Ukas tilsig målt mot klimatologien 1958-2014, og min-flow og min-volum målt mot tilsig og magasinvolum, forklarer ukenivå som rå tilsig og kalender ikke fanger.
+- Begrunnelse: EDA-funn #7 (restriksjonene er kalenderstyrte og bare nyttige i samspill med tilstand). Sjekk på hver 5. treningscase: tilsigsanomali Spearman opptil +0.41, bypass-andel ned til -0.37, min-volum-slakk opptil +0.32 mot ukentlig på-andel.
+- Forventet effekt: +0.001 til +0.003 OOF-AUC.
+- Endring: `features.py` (+7 enhetstrekk: `inf_*`, `con_*`). Modellen er frosset lik E000.
+- Notebook-kjøretid: estimert under +1 min.
+- Tuning: results/E004_inflow_constraints__tuning__7a804ee.json  OOF = 0.94762, ΔOOF = -0.00029 (stop); per fold 2018 +0.00010, 2020 +0.00118, 2022 -0.00162; Δnivå -0.00052, Δtiming +0.00218; kjøretid 528 s, 2.7 GB
+- Beslutning og lærdom: ΔOOF -0.0003 er innenfor støy. Timing blir litt bedre (+0.002), men nivået ikke. Restriksjonene er kalenderstyrte og fanges trolig allerede av dag-i-året; tilsigsanomalien kan vurderes på nytt sammen med E003.
+- Kode: ikke flettet inn i main. Grenen `exp/E004-inflow-constraints` beholdes slik at resultatet kan spores til commiten.
+
+## E005 Monotone constraints på pristrekk
+- Status: forkastet
+- Agent: orkestrator (Opus), sekvensielt
+- Hypotese: Å tvinge P(PÅ) til å øke med prisen og prismarginen og avta med oppstrøms vannverdi gir bedre ekstrapolering til ukjente prisregimer (2020-lavpris, 2022-høypris, negative priser i test).
+- Begrunnelse: EDA-funn #2 (regimeskift) og #3 (timingen er nesten ren prisrang). Økonomisk sett skal en enhet aldri bli mindre tilbøyelig til å kjøre når prisen stiger og alt annet er likt.
+- Forventet effekt: liten på samlet OOF (±0.001), positiv på dårligste fold (2020).
+- Endring: `models/gbdt.py` (konfigurerbare `monotone`-krav per trekknavn), config med 6 økende og 1 avtagende krav, `monotone_constraints_method: intermediate`. Ellers frosset lik E000.
+- Notebook-kjøretid: estimert +10 % treningstid.
+- Tuning: results/E005_monotone__tuning__e7fa49f.json  OOF = 0.94859, ΔOOF = +0.00068 (stop); per fold 2018 -0.00102, 2020 +0.00042, 2022 +0.00198; Δnivå +0.00114, Δtiming +0.00001; kjøretid 30861 s, 3.4 GB
+- Beslutning og lærdom: ΔOOF +0.0007 er under støynivået, og treningen tok 95 ganger så lang tid som E000 (`monotone_constraints_method: intermediate`). Ikke verdt kostnaden.
+- Kode: ikke flettet inn i main. Grenen `exp/E005-monotone` beholdes slik at resultatet kan spores til commiten.

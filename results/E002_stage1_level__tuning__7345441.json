@@ -1,0 +1,127 @@
+{
+  "exp_id": "E002_stage1_level",
+  "commit": "7345441",
+  "config_hash": "ca374099bfd1",
+  "config": {
+    "exp_id": "E002_stage1_level",
+    "description": "E000 hourly model plus a nested out-of-fold stage-1 prediction of each unit's weekly on-share as a feature.",
+    "features": "base",
+    "n_threads": 4,
+    "model": {
+      "type": "lgbm_stage1",
+      "inner_blocks": 5,
+      "level": {
+        "num_boost_round": 400,
+        "params": {
+          "learning_rate": 0.03,
+          "num_leaves": 31,
+          "min_data_in_leaf": 40,
+          "feature_fraction": 0.7,
+          "bagging_fraction": 0.8,
+          "bagging_freq": 1,
+          "lambda_l2": 1.0
+        }
+      },
+      "hourly": {
+        "num_boost_round": 300,
+        "params": {
+          "learning_rate": 0.08,
+          "num_leaves": 63,
+          "min_data_in_leaf": 500,
+          "feature_fraction": 0.8,
+          "bagging_fraction": 0.5,
+          "bagging_freq": 1,
+          "lambda_l2": 1.0,
+          "max_bin": 255
+        }
+      }
+    }
+  },
+  "folds": "tuning",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "label_control": false,
+  "fold_sizes": {
+    "2018": {
+      "n_train": 2543,
+      "n_val": 365
+    },
+    "2020": {
+      "n_train": 2542,
+      "n_val": 366
+    },
+    "2022": {
+      "n_train": 2550,
+      "n_val": 365
+    }
+  },
+  "auc_per_fold": {
+    "2018": 0.9516167588861194,
+    "2020": 0.9193626123486096,
+    "2022": 0.9507269230224735
+  },
+  "auc_per_fold_per_seed": {
+    "2018": [
+      0.9517275187939255,
+      0.9514359082305864,
+      0.9516868496338463
+    ],
+    "2020": [
+      0.9173132382580259,
+      0.9193470957851061,
+      0.9214275030026969
+    ],
+    "2022": [
+      0.94758125428845,
+      0.9521564583566546,
+      0.952443056422316
+    ]
+  },
+  "oof_auc": 0.9462769340785432,
+  "oof_auc_std_over_seeds": 0.0011546520404854695,
+  "oof_auc_per_seed": [
+    0.9446647961758687,
+    0.9468580796229922,
+    0.9473079264367686
+  ],
+  "oof_auc_seed_ensemble": 0.947569852288356,
+  "mean": 0.9405687647524008,
+  "std": 0.014999413917342977,
+  "worst_fold": {
+    "name": "2020",
+    "auc": 0.9193626123486096
+  },
+  "diagnostics": {
+    "per_unit": {
+      "Hogga_G1": 0.9476293702918553,
+      "Tokke_G1": 0.9456543224221865,
+      "Tokke_G2": 0.9282721105530864,
+      "Tokke_G3": 0.937657295904686,
+      "Tokke_G4": 0.9275888179889511,
+      "Lio_G1": 0.9207141966572542,
+      "Byrte_G1": 0.9921448777285524,
+      "Vinje_G1": 0.9437839045118118,
+      "Vinje_G2": 0.9423395437463031,
+      "Vinje_G3": 0.9281536355227367,
+      "Haukeli_G1": 0.8558662104788572,
+      "Songa_G1": 0.9669898680147209,
+      "Kjela_G1": 0.9652371088780642,
+      "Vesle Kjela_G1": 0.9819187865027353
+    },
+    "per_year": {
+      "2018": 0.9523803593295723,
+      "2020": 0.9214682164225162,
+      "2022": 0.9525083023214193
+    },
+    "level_auc": 0.9195842110364671,
+    "timing_auc": 0.9406733273103991
+  },
+  "runtime_s": 566.8,
+  "feature_time_s": 2.4,
+  "max_rss_gb": 2.135,
+  "n_threads": 4,
+  "finished_at": "2026-10-05T22:07:43+00:00"
+}
