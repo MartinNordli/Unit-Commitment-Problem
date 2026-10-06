@@ -19,7 +19,7 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Worktrees legges i `~/worktrees/sintef/<navn>`.
   Der kjøres alt med `PYTHONPATH=src` (ellers importeres hovedmappens kode via det delte miljøet) og `UCPRED_DATA_DIR=<hovedmappe>/data`.
 - Evaluering (eneste lovlige vei): `uv run python -m ucpred.run_cv --config experiments/configs/<exp_id>.yaml --folds {tuning|all|forward} --seeds 0,1,2`
-- Testprediksjon for Kaggle (trening på alle data, snitt over seeds): `uv run python -m ucpred.submit --config experiments/configs/<exp_id>.yaml --seeds 0,1,2`. Skriver `artifacts/submissions/<exp_id>__<commit>.csv`. Bare mennesket laster opp.
+- Testprediksjon for Kaggle (trening på alle data, snitt over seeds): `uv run python -m ucpred.submit --config experiments/configs/<exp_id>.yaml --seeds 0,1,2`. Skriver `artifacts/submissions/<exp_id>__<commit>.csv`, som føres i `submissions/log.md`. Bare mennesket laster opp.
 - Folder regenereres (bare mennesket, ved harness-endring): `uv run python -m ucpred.cv --write`
 - Harness-lås oppdateres (bare mennesket): `uv run python -m ucpred.harness_lock --write`
 
@@ -58,7 +58,7 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Pågår: E008 UC-Net på `exp/E008-ucnet` (med OpenMP-fiksen og `.env`).
 - Åpent spørsmål til mennesket: volumendringen passer best med tilsiget 1-1,5 døgn senere. Er `volume[start]` startvolumet SHOP fikk?
 - Deretter, i rekkefølge:
-  1. Første Kaggle-fil fra E009 (`ucpred.submit`). Bare mennesket sender inn.
+  1. Første Kaggle-fil fra E009 er laget (`submissions/log.md`). Mennesket laster opp og fører offentlig score.
   2. Fase 5: Optuna-tuning av LightGBM (og XGBoost) på E009-trekkene. Søkerommet godkjennes av mennesket først.
   3. Fase 6: ensemble av LightGBM, XGBoost og UC-Net i logit-rom, nøstet validert.
   4. Fase 7-9: robusthet og tolkning, korte notebooks, figurer og tabeller til rapporten.
