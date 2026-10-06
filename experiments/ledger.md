@@ -25,7 +25,7 @@ Tall hentes uendret fra `results/*.json`.
 - Beslutning og lærdom: Nivå-AUC og timing-AUC er omtrent like (0.934 og 0.933), så begge har rom for forbedring. Timing bør kunne løftes med bedre prisrang-trekk, nivået med fysikktrekk (E001-E004). 2020 (svært lave priser) er dårligste fold, og Haukeli og de identiske Tokke-enhetene er svakest.
 
 ## E001 Fysisk break-even-pris per kraftverk
-- Status: kjører
+- Status: til gate (variant global)
 - Agent: orkestrator (Opus), sekvensielt
 - Hypotese: Break-even-prisen `c = a_up · WV_opp(d+7) - a_ned · WV_ned(d+7)` gjør ukenivået lettere å lære enn rå vannverdier, fordi den samler magasin- og nedstrømsverdien i én pris som kan sammenlignes direkte med timeprisen.
 - Begrunnelse: EDA-funn #3 (nivået er flaskehalsen) og #4 (lokal energiverdi i SHOP). EDA viste at verken lokal eller global konvensjon forklarer Vinje, Haukeli, Kjela og Vesle Kjela, så begge testes og i tillegg begge samtidig (lært vekting).
@@ -33,6 +33,10 @@ Tall hentes uendret fra `results/*.json`.
 - Endring: `features.py` (+5 enhetstrekk og +3 enhet-time-trekk per konvensjon), vekter fra `Topology.breakeven_weights` ved startvolum.
   Varianter: E001_be_local, E001_be_global, E001_be_both. Modellen er frosset lik E000.
 - Notebook-kjøretid: estimert under +1 min (trekk) og +10 % treningstid per konvensjon.
+- Tuning: results/E001_be_both__tuning__371f67c.json  OOF = 0.95096, ΔOOF = +0.00305 (to gate); per fold 2018 +0.00255, 2020 +0.00108, 2022 +0.00745; Δnivå +0.00224, Δtiming +0.00017; kjøretid 567 s, 3.0 GB
+- Tuning: results/E001_be_global__tuning__371f67c.json  OOF = 0.95110, ΔOOF = +0.00319 (to gate); per fold 2018 +0.00156, 2020 +0.00348, 2022 +0.00689; Δnivå +0.00318, Δtiming +0.00004; kjøretid 493 s, 2.8 GB
+- Tuning: results/E001_be_local__tuning__371f67c.json  OOF = 0.95103, ΔOOF = +0.00311 (to gate); per fold 2018 +0.00168, 2020 +0.00232, 2022 +0.00782; Δnivå +0.00242, Δtiming -0.00064; kjøretid 524 s, 2.6 GB
+- Beslutning og lærdom: Alle tre konvensjoner gir omtrent +0.003, med stor gevinst for Vinje (+0.026 til +0.030) og tap for Tokke (-0.004 til -0.013). Global gir høyest ΔOOF og minst Tokke-tap, så E001_be_global går til gate. At ingen konvensjon skiller seg klart ut stemmer med EDA-funnet om at ingen av dem forklarer alle kraftverk.
 
 ## E003 Hydraulisk tilstand i timer full drift
 - Status: akseptert
