@@ -1,0 +1,16 @@
+# Optuna study for LightGBM on the E009 feature set. Search space approved by the human on 2026-10-06.
+study: T001_lgbm_e009
+base_config: experiments/configs/E009_hydraulic_be_global.yaml
+exp_id: E011_lgbm_tuned
+seed: 0
+space:
+  num_boost_round: {type: int, low: 200, high: 2000, log: true}
+  learning_rate: {type: float, low: 0.02, high: 0.15, log: true}
+  num_leaves: {type: int, low: 31, high: 511, log: true}
+  min_data_in_leaf: {type: int, low: 100, high: 20000, log: true}
+  feature_fraction: {type: float, low: 0.5, high: 1.0}
+  bagging_fraction: {type: float, low: 0.4, high: 1.0}
+  lambda_l1: {type: float, low: 0.001, high: 10.0, log: true}
+  lambda_l2: {type: float, low: 0.001, high: 10.0, log: true}
+  max_bin: {type: int, low: 63, high: 511, log: true}
+  path_smooth: {type: float, low: 0.0, high: 50.0}

@@ -184,3 +184,12 @@ Tall hentes uendret fra `results/*.json`.
   - `hyd_*`: KS 0.030-0.070. `be_global_*`: KS 0.033-0.204, lavere enn de rå vannverdiene.
 - Lærdom: Testårene er et annet prisregime (høyere og mer volatile priser), og det er de absolutte prisnivå-trekkene som skiller dem. E009-trekkene øker ikke skiftet; de hydrauliske er blant de mest stabile.
   Kandidat for robusthetshypotese: erstatte absolutte pris- og vannverdinivåer med skalafrie størrelser (rang, z, margin mot break-even), vurdert med gate-reglene og dårligste fold.
+
+## T001 Optuna-tuning av LightGBM på E009-trekkene
+- Status: kjører
+- Agent: orkestrator (Opus)
+- Formål: fase 5. Finne LightGBM-parametre som er bedre og mer stabile over tuning-foldene enn de frosne E000-parametrene.
+- Søkerom: `experiments/tuning/T001_lgbm.yaml`, godkjent av mennesket 2026-10-06 (num_leaves 31-511, min_data_in_leaf 100-20000, learning_rate 0.02-0.15, runder 200-2000, feature_fraction 0.5-1.0, bagging_fraction 0.4-1.0, lambda_l1/l2 0.001-10, max_bin 63-511, path_smooth 0-50).
+- Metode: `python -m ucpred.tune`. Multivariat TPE, median-pruning per fold, JournalStorage, 2 arbeidere × 40 forsøk, 4 tråder hver, seed 0. Mål: snitt minus 0.5 · std av AUC over tuning-foldene.
+- Evaluering: beste forsøk eksporteres som E011_lgbm_tuned og kjøres med run_cv på `tuning` og `all`. Tuning-foldene valgte parametrene, så de fem andre foldene i `all` er den rene kontrollen.
+- Notebook-kjøretid: avhenger av valgte runder og blader; måles ved gate.
