@@ -125,6 +125,18 @@ Tall hentes uendret fra `results/*.json`.
 - Tuning: results/E007_xgboost__tuning__3343333.json  OOF = 0.94888, ΔOOF = +0.00096 (to gate); per fold 2018 +0.00096, 2020 +0.00147, 2022 +0.00106; Δnivå +0.00085, Δtiming -0.00051; kjøretid 300 s, 3.6 GB
 - Beslutning og lærdom: XGBoost med E000-lignende innstillinger er på nivå med LightGBM (se ΔOOF over). Beholdes som andre GBDT-familie til ensemblet; korrelasjonen med LightGBM-OOF avgjør verdien.
 
+## E008 UC-Net: konvolusjon og Transformer over hele uka
+- Status: kjører
+- Agent: experiment-runner (Opus)
+- Hypotese: Ingen gate mot E009 som enkeltmodell. En sekvensmodell over hele uka for alle 14 enheter samtidig, med strukturert prioritet mellom identiske enheter og et aux-hode for ukentlig på-andel, gir en sterk og ulik modell til ensemblet i fase 6.
+- Begrunnelse: plan fase 4c. EDA-funn #5 (fast prioritet Vinje G1>G2>G3 og Tokke G1>G3>{G2,G4}) bygges inn i utgangen, EDA-funn #3 (nivået er flaskehalsen) i aux-hodet.
+- Referanse: E009 (gjeldende beste), results/E009_hydraulic_be_global__tuning__9d854b9.json, seeds 0,1,2.
+- Forventet effekt: under E009 som enkeltmodell, men lavere korrelasjon med GBDT-OOF enn XGBoost (E007).
+- Endring: `models/ucnet.py` (modelltype `ucnet`), `openmp.py` (felles OpenMP-runtime for torch og GBDT på macOS), config `E008_ucnet.yaml` med trekksettet `hydraulic_be_global`.
+  Arkitektur og trening satt på forhånd: d=96, 5 dilaterte FiLM-konvolusjonsblokker, 2 Transformer-lag, 4 hoder, dropout 0.1; AdamW lr 1e-3, weight decay 0.01, cosine med warmup, EMA 0.995, aux-vekt 0.3, batch 32, 24 epoker.
+  Størrelsen er valgt fra en ren timingmåling (ingen etiketter): én epoke på 2543 caser tar 16.7 s ved d=128 og 11.5 s ved d=96 på 4 tråder, så d=96 og 24 epoker holder tuning-kjøringen (9 treninger) under 1 t.
+- Notebook-kjøretid: estimert om lag 5 min per seed ved trening på alle 2922 caser (CPU, 4 tråder).
+
 ## E009 Hydraulisk tilstand og global break-even sammen
 - Status: akseptert
 - Agent: orkestrator (Opus), sekvensielt

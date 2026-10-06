@@ -1,0 +1,27 @@
+exp_id: E008_ucnet
+description: >-
+  UC-Net (convolution stem, dilated FiLM conv blocks, Transformer over the week, ordinal unit priority,
+  auxiliary weekly on-share head) on the E009 feature set. First neural model family; intended for the
+  phase 6 ensemble. Size and epochs fixed in advance from a timing run (about 11.5 s per epoch on 4 threads),
+  never from validation labels.
+features: hydraulic_be_global
+n_threads: 4
+model:
+  type: ucnet
+  device: cpu
+  arch:
+    d: 96
+    n_blocks: 5
+    n_attn: 2
+    heads: 4
+    dropout: 0.1
+    ordinal: true
+  train:
+    epochs: 24
+    batch_size: 32
+    lr: 0.001
+    weight_decay: 0.01
+    ema_decay: 0.995
+    aux_weight: 0.3
+    input_noise: 0.0
+    grad_clip: 1.0

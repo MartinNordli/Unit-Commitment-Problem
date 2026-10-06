@@ -1,6 +1,7 @@
 import numpy as np
 import pytest
 import torch
+import yaml
 
 from ucpred import config as C
 from ucpred.dataset import CaseData
@@ -50,3 +51,11 @@ def test_fit_predict_deterministic(small):
     assert preds[0].shape == (10, C.N_UNITS, C.N_HOURS)
     assert np.isfinite(preds[0]).all() and (preds[0] > 0).all() and (preds[0] < 1).all()
     np.testing.assert_array_equal(preds[0], preds[1])
+
+
+def test_e008_config_builds_a_valid_net():
+    cfg = yaml.safe_load((C.PROJECT_ROOT / "experiments" / "configs" / "E008_ucnet.yaml").read_text())
+    assert cfg["model"]["type"] == "ucnet" and int(cfg["model"]["train"]["epochs"]) > 0
+    net = UCNet(10, 6, **cfg["model"]["arch"]).eval()
+    logits, level = net(torch.randn(2, C.N_HOURS, 10), torch.randn(2, 6))
+    assert logits.shape == (2, C.N_UNITS, C.N_HOURS) and level.shape == (2, C.N_UNITS)
