@@ -13,15 +13,16 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Miljø: `export UV_PROJECT_ENVIRONMENT=~/.venvs/sintef-ucpred` (i hvert skall, eller i `~/.zshrc`), deretter `uv sync`.
   Prosjektet ligger i `~/Projects/Course project/sintef_project` (flyttet ut av iCloud 2026-10-06).
   Miljøet ligger utenfor prosjektmappen fordi hovedmappen og alle worktrees deler det.
-- Tester: `uv run pytest -q`.
+- Tester: `uv run --env-file .env pytest -q`.
+- Alle `uv run`-kommandoer tar `--env-file .env`. Den peker LightGBM og XGBoost til torch sin `libomp`, ellers krasjer prosesser som laster torch og GBDT sammen på macOS (se `src/ucpred/openmp.py`). Det samme gjelder notebooker som kjøres lokalt.
 - Lint: `uvx ruff check src tests` (regler i `pyproject.toml`; ruff er verktøy, ikke prosjektavhengighet).
-- Sammenligning mot referanse med gate-reglene: `uv run python -m ucpred.compare results/<kandidat>.json --ref results/<referanse>.json --noise <støynivå>`.
+- Sammenligning mot referanse med gate-reglene: `uv run --env-file .env python -m ucpred.compare results/<kandidat>.json --ref results/<referanse>.json --noise <støynivå>`.
 - Worktrees legges i `~/worktrees/sintef/<navn>`.
   Der kjøres alt med `PYTHONPATH=src` (ellers importeres hovedmappens kode via det delte miljøet) og `UCPRED_DATA_DIR=<hovedmappe>/data`.
-- Evaluering (eneste lovlige vei): `uv run python -m ucpred.run_cv --config experiments/configs/<exp_id>.yaml --folds {tuning|all|forward} --seeds 0,1,2`
-- Testprediksjon for Kaggle (trening på alle data, snitt over seeds): `uv run python -m ucpred.submit --config experiments/configs/<exp_id>.yaml --seeds 0,1,2`. Skriver `artifacts/submissions/<exp_id>__<commit>.csv`, som føres i `submissions/log.md`. Bare mennesket laster opp.
-- Folder regenereres (bare mennesket, ved harness-endring): `uv run python -m ucpred.cv --write`
-- Harness-lås oppdateres (bare mennesket): `uv run python -m ucpred.harness_lock --write`
+- Evaluering (eneste lovlige vei): `uv run --env-file .env python -m ucpred.run_cv --config experiments/configs/<exp_id>.yaml --folds {tuning|all|forward} --seeds 0,1,2`
+- Testprediksjon for Kaggle (trening på alle data, snitt over seeds): `uv run --env-file .env python -m ucpred.submit --config experiments/configs/<exp_id>.yaml --seeds 0,1,2`. Skriver `artifacts/submissions/<exp_id>__<commit>.csv`, som føres i `submissions/log.md`. Bare mennesket laster opp.
+- Folder regenereres (bare mennesket, ved harness-endring): `uv run --env-file .env python -m ucpred.cv --write`
+- Harness-lås oppdateres (bare mennesket): `uv run --env-file .env python -m ucpred.harness_lock --write`
 
 ## Regler i kortform
 - Harness-filene i `harness.lock` endres aldri av agenter.
@@ -51,6 +52,7 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Break-even (E001) og hydraulisk tilstand (E003) er nesten additive (E009). Break-even hjelper Vinje, men koster litt for Tokke G2-G4.
 - Stage-1 nivåmodell (E002), tilsigsanomali og restriksjoner (E004) og monotone constraints (E005) ga ingenting målbart.
 - Gate-commiter forsvinner ved rebase; taggene `result-<hash>` holder dem tilgjengelige.
+- macOS: to OpenMP-runtimer i én prosess (torch sin og Homebrews for LightGBM/XGBoost) gir vranglås eller segfault. Én felles runtime via `DYLD_LIBRARY_PATH` i `.env` løser det; `DYLD_*` fjernes når prosessen startes gjennom SIP-beskyttede programmer i `/usr/bin` (f.eks. `env`, `perl`).
 
 ## Status og neste steg (oppdateres ved hver pause)
 - Sist oppdatert: 2026-10-06. Gren: `main`.

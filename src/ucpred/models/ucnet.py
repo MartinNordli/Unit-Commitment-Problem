@@ -21,14 +21,19 @@ from __future__ import annotations
 import math
 
 import numpy as np
-import torch
-import torch.nn.functional as F
-from torch import nn
-from torch.optim.swa_utils import AveragedModel, get_ema_multi_avg_fn
 
 from .. import config as C
 from ..dataset import CaseData
 from ..features import CaseFeatures
+from ..openmp import require_single_runtime
+
+# torch must not load next to a second OpenMP runtime; see ucpred/openmp.py.
+require_single_runtime()
+
+import torch
+import torch.nn.functional as F
+from torch import nn
+from torch.optim.swa_utils import AveragedModel, get_ema_multi_avg_fn
 
 # (higher priority, lower priority) pairs, parents before children.
 PRIORITY = (
@@ -55,7 +60,7 @@ class Standardizer:
     def __init__(self, clip: float = 6.0):
         self.clip = clip
 
-    def fit(self, x: np.ndarray) -> "Standardizer":
+    def fit(self, x: np.ndarray) -> Standardizer:
         axes = tuple(range(x.ndim - 1))
         self.mean = x.mean(axis=axes)
         std = x.std(axis=axes)
@@ -149,7 +154,7 @@ class UCNetModel:
         seq, static = case_arrays(data.features)
         return torch.from_numpy(self.seq_scaler.transform(seq)), torch.from_numpy(self.static_scaler.transform(static))
 
-    def fit(self, train: CaseData, seed: int) -> "UCNetModel":
+    def fit(self, train: CaseData, seed: int) -> UCNetModel:
         torch.set_num_threads(self.n_threads)
         torch.manual_seed(seed)
         np.random.seed(seed)
@@ -162,14 +167,16 @@ class UCNetModel:
 
         net = UCNet(X_seq.shape[-1], X_static.shape[-1], **self.arch).to(self.device)
         ema = AveragedModel(net, multi_avg_fn=get_ema_multi_avg_fn(float(cfg.get("ema_decay", 0.999))))
-        opt = torch.optim.AdamW(net.parameters(), lr=float(cfg.get("lr", 1e-3)), weight_decay=float(cfg.get("weight_decay", 1e-2)))
+        lr, weight_decay = float(cfg.get("lr", 1e-3)), float(cfg.get("weight_decay", 1e-2))
+        opt = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=weight_decay)
         epochs, batch = int(cfg.get("epochs", 40)), int(cfg.get("batch_size", 32))
         steps = epochs * math.ceil(len(Y) / batch)
         warmup = max(1, int(0.05 * steps))
         sched = torch.optim.lr_scheduler.LambdaLR(
             opt, lambda k: min(1.0, (k + 1) / warmup) * 0.5 * (1 + math.cos(math.pi * min(k, steps) / steps))
         )
-        aux, noise, clip = float(cfg.get("aux_weight", 0.3)), float(cfg.get("input_noise", 0.0)), float(cfg.get("grad_clip", 1.0))
+        aux, noise = float(cfg.get("aux_weight", 0.3)), float(cfg.get("input_noise", 0.0))
+        clip = float(cfg.get("grad_clip", 1.0))
         gen = torch.Generator().manual_seed(seed)
 
         net.train()

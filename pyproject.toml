@@ -50,3 +50,5 @@ select = ["E", "F", "I", "UP", "B"]
 [tool.ruff.lint.per-file-ignores]
 # Locked harness file (harness.lock); it only changes when the harness is re-approved.
 "src/ucpred/run_cv.py" = ["E501", "UP017"]
+# torch is imported after the OpenMP runtime check.
+"src/ucpred/models/ucnet.py" = ["E402"]
