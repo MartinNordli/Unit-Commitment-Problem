@@ -137,3 +137,6 @@ def test_hydraulic_be_global_combines_both_sets(builder, static):
         src = hyd if name in hyd.unit_names else be
         got = both.unit[:, both.unit_names.index(name)]
         np.testing.assert_array_equal(got, src.unit[:, src.unit_names.index(name)])
+    for name in both.unit_hourly_names:
+        got = both.unit_hourly[:, :, both.unit_hourly_names.index(name)]
+        np.testing.assert_array_equal(got, be.unit_hourly[:, :, be.unit_hourly_names.index(name)])

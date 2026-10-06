@@ -126,7 +126,7 @@ Tall hentes uendret fra `results/*.json`.
 - Beslutning og lærdom: XGBoost med E000-lignende innstillinger er på nivå med LightGBM (se ΔOOF over). Beholdes som andre GBDT-familie til ensemblet; korrelasjonen med LightGBM-OOF avgjør verdien.
 
 ## E009 Hydraulisk tilstand og global break-even sammen
-- Status: til gate
+- Status: akseptert
 - Agent: orkestrator (Opus), sekvensielt
 - Hypotese: E001 (global break-even) og E003 (hydraulisk tilstand) gir nivåsignal fra ulike kilder (vannverdi mot pris, og vann som må slippes), så gevinstene legger seg delvis oppå hverandre.
 - Begrunnelse: Begge besto gate hver for seg med 8/8 folder. E001 hjelper mest for Vinje, E003 mest for Haukeli og Tokke, så overlappet er trolig lite.
@@ -138,3 +138,11 @@ Tall hentes uendret fra `results/*.json`.
   - Mot E000: ΔOOF +0.00967, like under grensen på +0.01 i revisorens punkt 12.
   - Enheter mot E003: Vinje G1-G3 +0.020 til +0.025, Tokke G2-G4 -0.004 til -0.006 (samme mønster som E001 alene).
 - Beslutning og lærdom (tuning): Gevinsten mot E003 er større enn E001 ga alene mot E000 (+0.0032), så de to trekkgruppene utfyller hverandre. Til gate mot E003.
+- Revisor: GODKJENT 2026-10-06. Sammensetningen er korrekt (grunnstammen én gang, ingen navnekollisjon) og dekkes av lekkasjetesten. Mot E000 er summen +0.00967 mot +0.00902 for E001 og E003 hver for seg, altså nesten rent additivt.
+- Gate:   results/E009_hydraulic_be_global__all__b31aa8d.json  OOF = 0.96295, ΔOOF mot E003 = +0.00286, 8/8 folder bedre (pass)
+  - Per fold: 2015 +0.00097, 2016 +0.00284, 2017 +0.00183, 2018 +0.00149, 2019 +0.00076, 2020 +0.00611, 2021 +0.00463, 2022 +0.00800
+  - Δnivå +0.00268, Δtiming +0.00029. Beste enheter Vinje G1-G3 +0.010 til +0.013, dårligste Hogga_G1 -0.0023.
+  - Mot E000: ΔOOF +0.00880, 8/8 folder. Dårligste fold 2020: 0.94383 (E000 0.92178).
+  - Std over seeds 0.00021; seed-ensemble 0.96365. Trekktid 3.5 s, maks RAM 3.1 GB.
+  - Kjøretid 1128 s, men maskinen var delvis opptatt med andre kjøringer, så tallet er ikke et rent mål på kostnaden.
+- Gate-beslutning: akseptert som ny beste konfigurasjon og referanse for neste trekkhypoteser.
