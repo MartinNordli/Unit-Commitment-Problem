@@ -1,0 +1,120 @@
+{
+  "exp_id": "E008_ucnet__labelcontrol",
+  "commit": "9108f90",
+  "config_hash": "d302c11f73bb",
+  "config": {
+    "exp_id": "E008_ucnet",
+    "description": "UC-Net (convolution stem, dilated FiLM conv blocks, Transformer over the week, ordinal unit priority, auxiliary weekly on-share head) on the E009 feature set. First neural model family; intended for the phase 6 ensemble. Size and epochs fixed in advance from a timing run (about 11.5 s per epoch on 4 threads), never from validation labels.",
+    "features": "hydraulic_be_global",
+    "n_threads": 4,
+    "model": {
+      "type": "ucnet",
+      "device": "cpu",
+      "arch": {
+        "d": 96,
+        "n_blocks": 5,
+        "n_attn": 2,
+        "heads": 4,
+        "dropout": 0.1,
+        "ordinal": true
+      },
+      "train": {
+        "epochs": 24,
+        "batch_size": 32,
+        "lr": 0.001,
+        "weight_decay": 0.01,
+        "ema_decay": 0.995,
+        "aux_weight": 0.3,
+        "input_noise": 0.0,
+        "grad_clip": 1.0
+      }
+    }
+  },
+  "folds": "tuning",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "label_control": true,
+  "fold_sizes": {
+    "2018": {
+      "n_train": 2543,
+      "n_val": 365
+    },
+    "2020": {
+      "n_train": 2542,
+      "n_val": 366
+    },
+    "2022": {
+      "n_train": 2550,
+      "n_val": 365
+    }
+  },
+  "auc_per_fold": {
+    "2018": 0.5596453736712089,
+    "2020": 0.5593816743535088,
+    "2022": 0.5380417319107211
+  },
+  "auc_per_fold_per_seed": {
+    "2018": [
+      0.5503970062193809,
+      0.5884908980664043,
+      0.5400482167278413
+    ],
+    "2020": [
+      0.5905213119732734,
+      0.5609130620118723,
+      0.526710649075381
+    ],
+    "2022": [
+      0.501136549145952,
+      0.5204582127433104,
+      0.5925304338429012
+    ]
+  },
+  "oof_auc": 0.5395212192792173,
+  "oof_auc_std_over_seeds": 0.029686158135358905,
+  "oof_auc_per_seed": [
+    0.5800644513642713,
+    0.5098110267375888,
+    0.528688179735792
+  ],
+  "oof_auc_seed_ensemble": 0.5576541350573886,
+  "mean": 0.5523562599784796,
+  "std": 0.010122472349003913,
+  "worst_fold": {
+    "name": "2022",
+    "auc": 0.5380417319107211
+  },
+  "diagnostics": {
+    "per_unit": {
+      "Hogga_G1": 0.46723715023954226,
+      "Tokke_G1": 0.4643977786672838,
+      "Tokke_G2": 0.4995398336959217,
+      "Tokke_G3": 0.4855677827078171,
+      "Tokke_G4": 0.4931523959864039,
+      "Lio_G1": 0.5670435669879168,
+      "Byrte_G1": 0.4785476616377913,
+      "Vinje_G1": 0.5066489243553643,
+      "Vinje_G2": 0.5165034975062581,
+      "Vinje_G3": 0.5669523637166201,
+      "Haukeli_G1": 0.43773733963346223,
+      "Songa_G1": 0.45864687178915886,
+      "Kjela_G1": 0.505033144880801,
+      "Vesle Kjela_G1": 0.48398667366014786
+    },
+    "per_year": {
+      "2018": 0.5810633669941601,
+      "2020": 0.58673946201685,
+      "2022": 0.5430624690341149
+    },
+    "level_auc": 0.5517053531480882,
+    "timing_auc": 0.6565749808064708
+  },
+  "runtime_s": 6410.9,
+  "feature_time_s": 3.7,
+  "max_rss_gb": 2.125,
+  "n_threads": 4,
+  "finished_at": "2026-10-06T12:39:25+00:00"
+}

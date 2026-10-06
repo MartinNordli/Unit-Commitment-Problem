@@ -126,7 +126,7 @@ Tall hentes uendret fra `results/*.json`.
 - Beslutning og lærdom: XGBoost med E000-lignende innstillinger er på nivå med LightGBM (se ΔOOF over). Beholdes som andre GBDT-familie til ensemblet; korrelasjonen med LightGBM-OOF avgjør verdien.
 
 ## E008 UC-Net: konvolusjon og Transformer over hele uka
-- Status: kjører
+- Status: fullført (ensemblekandidat, ingen gate)
 - Agent: experiment-runner (Opus)
 - Hypotese: Ingen gate mot E009 som enkeltmodell. En sekvensmodell over hele uka for alle 14 enheter samtidig, med strukturert prioritet mellom identiske enheter og et aux-hode for ukentlig på-andel, gir en sterk og ulik modell til ensemblet i fase 6.
 - Begrunnelse: plan fase 4c. EDA-funn #5 (fast prioritet Vinje G1>G2>G3 og Tokke G1>G3>{G2,G4}) bygges inn i utgangen, EDA-funn #3 (nivået er flaskehalsen) i aux-hodet.
@@ -136,6 +136,15 @@ Tall hentes uendret fra `results/*.json`.
   Arkitektur og trening satt på forhånd: d=96, 5 dilaterte FiLM-konvolusjonsblokker, 2 Transformer-lag, 4 hoder, dropout 0.1; AdamW lr 1e-3, weight decay 0.01, cosine med warmup, EMA 0.995, aux-vekt 0.3, batch 32, 24 epoker.
   Størrelsen er valgt fra en ren timingmåling (ingen etiketter): én epoke på 2543 caser tar 16.7 s ved d=128 og 11.5 s ved d=96 på 4 tråder, så d=96 og 24 epoker holder tuning-kjøringen (9 treninger) under 1 t.
 - Notebook-kjøretid: estimert om lag 5 min per seed ved trening på alle 2922 caser (CPU, 4 tråder).
+- Tuning: results/E008_ucnet__tuning__9108f90.json  OOF = 0.95272, ΔOOF mot E009 = -0.00486 (stop, men ingen gate er tiltenkt); per fold 2018 +0.00725, 2020 -0.01390, 2022 -0.00707; Δnivå +0.00268, Δtiming -0.00265; kjøretid 2723 s (x6.50), 1.9 GB
+  - Folder: 2018 0.96309, 2020 0.92992, 2022 0.95705. Nivå-AUC 0.93401, timing-AUC 0.93905.
+  - Std over seeds 0.00163 (E009 0.00042); seed-ensemble 0.95978 (E009 0.95848).
+  - Enheter mot E009 (compare): best Tokke_G4 +0.0556, Tokke_G2 +0.0536, Tokke_G3 +0.0533; dårligst Vesle Kjela_G1 -0.0754, Lio_G1 -0.0570, Kjela_G1 -0.0569.
+  - Per enhet (E008): Tokke_G1 0.98741, Tokke_G3 0.99105, Hogga_G1 0.97115, Vinje_G1 0.98147, Haukeli_G1 0.91957; Lio_G1 0.88436, Songa_G1 0.92461, Kjela_G1 0.91565, Vesle Kjela_G1 0.90879.
+- Tilfeldig-etikett-kontroll: results/E008_ucnet__labelcontrol__tuning__9108f90.json  OOF = 0.53952; folder 2018: 0.55965, 2020: 0.55938, 2022: 0.53804; per-enhet-AUC 0.43774 til 0.56704.
+  - Samme bilde som E000 (0.54120): stokking av hele etikett-tensorer bevarer grunnrate og døgnmønster. Ingen tegn til lekkasje.
+  - Kjøretid 6411 s, men maskinen gikk i dvale under siste fold (pmset: «Wake from Deep Idle» 14:37); de åtte første foldene tok om lag 270 s hver.
+- Beslutning og lærdom (tuning): UC-Net er svakere enn E009 som enkeltmodell, men feiler på helt andre enheter: mye bedre på de identiske Tokke-enhetene og Hogga (prioritetsstrukturen og felles modellering av hele vassdraget), mye dårligere på de små oppstrømsverkene Lio, Songa, Kjela og Vesle Kjela. Seed-ensemblet slår E009 sitt seed-ensemble, og variasjonen mellom seeds er fire ganger så stor. Lovende ensemblekandidat for fase 6.
 
 ## E009 Hydraulisk tilstand og global break-even sammen
 - Status: akseptert
