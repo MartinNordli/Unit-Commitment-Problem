@@ -7,6 +7,9 @@
       "Edit(./src/ucpred/run_cv.py)",
       "Edit(./harness/**)",
       "Edit(./harness.lock)"
+    ],
+    "allow": [
+      "Bash(uv run --no-sync python -m \r     ucpred.submit:*)"
     ]
   }
 }

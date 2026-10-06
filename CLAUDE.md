@@ -58,7 +58,7 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Pågår: E008 UC-Net på `exp/E008-ucnet` (med OpenMP-fiksen og `.env`).
 - Åpent spørsmål til mennesket: volumendringen passer best med tilsiget 1-1,5 døgn senere. Er `volume[start]` startvolumet SHOP fikk?
 - Deretter, i rekkefølge:
-  1. Første Kaggle-fil fra E009 er laget (`submissions/log.md`). Mennesket laster opp og fører offentlig score.
+  1. Første Kaggle-fil (E009) er lastet opp: offentlig LB 0.97252 mot CV 0.96295. Toppen ligger rundt 0.99, men målet er robusthet, ikke LB-jakt (`submissions/log.md`).
   2. Fase 5: Optuna-tuning av LightGBM (og XGBoost) på E009-trekkene. Søkerommet godkjennes av mennesket først.
   3. Fase 6: ensemble av LightGBM, XGBoost og UC-Net i logit-rom, nøstet validert.
   4. Fase 7-9: robusthet og tolkning, korte notebooks, figurer og tabeller til rapporten.
