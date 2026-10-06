@@ -25,7 +25,7 @@ Tall hentes uendret fra `results/*.json`.
 - Beslutning og lærdom: Nivå-AUC og timing-AUC er omtrent like (0.934 og 0.933), så begge har rom for forbedring. Timing bør kunne løftes med bedre prisrang-trekk, nivået med fysikktrekk (E001-E004). 2020 (svært lave priser) er dårligste fold, og Haukeli og de identiske Tokke-enhetene er svakest.
 
 ## E003 Hydraulisk tilstand i timer full drift
-- Status: til gate
+- Status: akseptert
 - Agent: orkestrator (Opus), sekvensielt
 - Hypotese: Lagret vann, ukas tilsig og overløpspress, uttrykt i timer drift på full kapasitet per kraftverk, forklarer tvungen kjøring og tilbakeholdenhet bedre enn fyllingsgrad alene.
 - Begrunnelse: EDA-funn #3 (nivået er flaskehalsen). Sjekk på hver 5. treningscase: overløpspress har Spearman +0.23 til +0.50 mot ukentlig på-andel, høyere enn fyllingsgrad for Hogga og Tokke.
@@ -34,3 +34,13 @@ Tall hentes uendret fra `results/*.json`.
 - Notebook-kjøretid: estimert under +1 min.
 - Tuning: results/E003_hydraulic__tuning__d2ed9a0.json  OOF = 0.95374, ΔOOF = +0.00583 (to gate); per fold 2018 +0.00123, 2020 +0.01593, 2022 +0.00169; Δnivå +0.00658, Δtiming +0.00096; kjøretid 829 s, 3.4 GB
 - Beslutning og lærdom: Største gevinst så langt: ΔOOF +0.0058, 2020-folden +0.016 og Haukeli +0.054. Overløpspress og lagring i timer full drift forklarer nivået i lavprisåret, der prisen alene sier lite.
+- Revisor: GODKJENT 2026-10-06. Trekkene leser bare `volume0`, ukas tilsig og statisk topologi.
+  Punkt 12 (2020-folden +0.016) er undersøkt: 0.012 av gevinsten kommer fra Haukeli. Grunnstammens `fill_up` for Haukeli måler Vatjern, som har konstant volum i alle data, mens `catchment` i E003 tar inn Langeidvatn. Gevinsten er fysisk forklart, ikke lekkasje.
+  Tuning-resultatet er fra d2ed9a0 før rebase på main; commiten holdes tilgjengelig med taggen `result-d2ed9a0`.
+  Åpent spørsmål til mennesket: volumendringen passer best med tilsiget 1-1,5 døgn senere. Trening og test er bygget likt, men det bør avklares om `volume[start]` er startvolumet SHOP fikk.
+- Gate:   results/E003_hydraulic__all__35d8091.json  OOF = 0.96009, ΔOOF = +0.00594, 8/8 folder bedre (pass)
+  - Per fold: 2015 +0.00568, 2016 +0.01013, 2017 +0.00685, 2018 +0.00123, 2019 +0.00394, 2020 +0.01593, 2021 +0.00358, 2022 +0.00169
+  - Δnivå +0.00641, Δtiming +0.00141. Beste enheter Haukeli_G1 +0.032, Tokke_G4 +0.016, Tokke_G2 +0.013; dårligste Lio_G1 -0.0007.
+  - Std over seeds 0.00044; seed-ensemble 0.96083. Trekktid 2.8 s, maks RAM 2.5 GB.
+  - Kjøretid 1436 s (x1.68 mot E000), men kjørt parallelt med E001-gate på samme maskin, så tallet er ikke et rent mål på kostnaden.
+- Gate-beslutning: akseptert. Største og mest konsistente gevinst så langt, også i dårligste fold (2020: 0.92178 til 0.93772).
