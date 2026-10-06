@@ -200,7 +200,7 @@ Tall hentes uendret fra `results/*.json`.
 - Kode: ikke flettet inn i main. Grenen `exp/E010-scale-free` beholdes slik at resultatet kan spores til commiten.
 
 ## E012 Nøstet logit-ensemble av LightGBM, UC-Net og XGBoost
-- Status: lovende på tuning, venter på OOF for `all`
+- Status: akseptert (gate 8/8 på `all`)
 - Agent: orkestrator (Opus)
 - Hypotese: E009 (LightGBM) og E008 (UC-Net) feiler på ulike enheter, så et vektet logit-snitt slår begge.
 - Begrunnelse: E008-rapporten (UC-Net best på Tokke G1-G4 og Hogga, E009 best på de små oppstrømsverkene).
@@ -209,7 +209,13 @@ Tall hentes uendret fra `results/*.json`.
   - Per fold: 2018 0.97480, 2020 0.95884, 2022 0.97950. Vekter (E009/E008/E007) 0.55/0.40/0.05, 0.50/0.50/0.00, 0.50/0.45/0.05; på alle folder 0.50/0.45/0.05.
 - Revisor: GODKJENT 2026-10-06. Vektene tilpasses uten foldens etiketter, radene matcher, og medlemmenes OOF er rene.
   Punkt 12 (+0.0135) undersøkt: en fast 50/50-blanding uten tilpasning gir like mye, logit-korrelasjonen E009/E008 er 0.85 (E009/E007 0.98), og snitt-AUC per enhet stiger fra 0.954 til 0.972.
-- Neste: UC-Net og XGBoost på E009-trekkene på `all`, deretter ensemblet på alle 8 folder. XGBoost tilfører nesten ingenting.
+- All: results/ensemble__lgbm_ucnet__all__c36d784.json  medlemmer E009 og E008 (XGBoost utelatt, vekt 0-0.05 på tuning og bare kjørt på E000-trekk).
+  Nøstet OOF = 0.97847 mot beste medlem 0.96404 (E008 seed-ensemble) og E009 0.96365 (seed-ensemble), +0.01482 mot E009.
+  - Per fold (ensemble / E009 / E008): 2015 0.98390 / 0.97314 / 0.96545, 2016 0.97977 / 0.95787 / 0.96213, 2017 0.98224 / 0.97091 / 0.96789, 2018 0.97540 / 0.95648 / 0.96724,
+    2019 0.98150 / 0.96746 / 0.97396, 2020 0.95938 / 0.94521 / 0.94039, 2021 0.97859 / 0.96501 / 0.96609, 2022 0.97956 / 0.96510 / 0.96374.
+  - Vektene (E009/E008) blir 0.55/0.45 i hver eneste fold og på alle folder samlet, så tilpasningen er stabil og nesten fri for valgfrihet.
+- Beslutning og lærdom: akseptert som ny beste prediktor. Bedre enn begge medlemmene i alle 8 år, også i dårligste år 2020 (+0.0142 mot E009).
+  Gevinsten kommer av at modellene feiler på ulike enheter (logit-korrelasjon 0.85), ikke av tilpasning av vekter.
 
 ## A001 Adversarial validation: trening (2015-2022) mot test (2023-24)
 - Status: analyse (ingen gate)
