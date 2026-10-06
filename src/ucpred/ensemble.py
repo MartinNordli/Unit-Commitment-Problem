@@ -8,12 +8,14 @@ weights are validated nested over the harness folds of the view: for every fold 
 the other folds' out-of-fold rows and scored on the held-out fold, so the reported ensemble AUC never
 sees the labels it is scored on. Weights fitted on all folds are reported for test-time use.
 
-Writes ``results/ensemble__<name>__<view>__<commit>.json``. Refuses to run with uncommitted changes.
+Writes ``results/ensemble__<name>__<view>__<commit>.json`` with the SHA256 of every member file.
+Refuses to run with uncommitted changes.
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
 import itertools
 import json
 import subprocess
@@ -83,6 +85,14 @@ def load_members(members: list[str], view: str) -> tuple[np.ndarray, np.ndarray]
     return run_nos, probs
 
 
+def file_sha256(path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--name", required=True)
@@ -114,6 +124,10 @@ def main() -> None:
         "commit": commit,
         "view": args.view,
         "members": args.members,
+        # OOF files are overwritten by later run_cv runs, so record exactly which ones were blended.
+        "member_files_sha256": {
+            m: file_sha256(C.ARTIFACTS_DIR / "oof" / f"{m}__{args.view}.parquet") for m in args.members
+        },
         "step": args.step,
         "n_cases": len(run_nos),
         "member_oof_auc": {m: kaggle_auc(run_nos, y, probs[i]) for i, m in enumerate(args.members)},
