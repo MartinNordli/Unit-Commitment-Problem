@@ -174,6 +174,28 @@ Tall hentes uendret fra `results/*.json`.
   - Lærdom: forward-AUC er bit-identisk med 2022-folden i `all`, fordi 2022 er siste år og LOYO-2022 også trener på 2015-2021. Visningen gir derfor ingen ny informasjon i dagens harness.
     Tapet for Hogga og Tokke i 2022 kommer fra break-even-trekkene (samme mønster som E001) og er en kandidat for en egen robusthetshypotese.
 
+## E010 Skalafrie trekk (uten absolutte pris- og vannverdinivåer)
+- Status: forkastet
+- Agent: orkestrator (Opus), sekvensielt
+- Hypotese: Kjørebeslutningen avhenger av prisen relativt til vannverdien og ukens prisprofil, ikke av absolutt prisnivå. Uten de absolutte nivåene må modellen bruke de skalafrie størrelsene, og blir mer robust mot prisregimet i 2023-24.
+- Begrunnelse: A001. De absolutte nivåtrekkene skiller test fra trening sterkest (KS 0.20-0.69), mens marginer, rang og `hyd_*` er stabile.
+- Referanse: E009, results/E009_hydraulic_be_global__tuning__9d854b9.json.
+- Forventet effekt: ΔOOF mellom -0.002 og +0.001 på tuning. Robusthetsgevinsten kan ikke måles direkte; dårligste fold (2020, lavpris) og 2022 (høypris) er de beste stedfortrederne.
+- Endring: `features.py` (`CaseFeatures.without`, trekksett `scale_free` = E009 minus `price_asinh`, `week_price_mean_asinh`, `week_price_iqr_asinh`, `wv_up_asinh`, `wv_down_asinh`, `be_global_c_asinh`). Modellen er frosset lik E000.
+- Notebook-kjøretid: ingen endring i trekkberegning; målt kjøretid se JSON (tuning x1.15, all x1.09 mot E009, trolig maskinstøy).
+- Tuning: results/E010_scale_free__tuning__b005369.json  OOF = 0.96047, ΔOOF mot E009 = +0.00289 (to gate); per fold 2018 -0.00081, 2020 +0.00945, 2022 +0.00335; Δnivå +0.00358, Δtiming +0.00010
+  - Enheter mot E009: Lio_G1 +0.0093, Haukeli_G1 +0.0062, Vinje_G1 +0.0038; dårligste Kjela_G1 -0.0028.
+- Beslutning og lærdom (tuning): Bedre enn forventet. Gevinsten ligger i de to regimeårene (2020 lavpris, 2022 høypris), så de absolutte nivåene ga overtilpasning til prisregimet allerede innenfor treningsårene. Til gate mot E009.
+- Revisor: GODKJENT 2026-10-06. Utvalget bygger bare på inputfordelinger (A001), ingen etiketter, og ble registrert før kjøring.
+  Merknad: `price_dev_25h` (KS 0.397 på ukesnitt) beholdes. Det er allerede delt på ukens IQR og dermed skalafritt; skiftet i A001 gjelder ukesnittet, ikke timeverdiene.
+- Gate:   results/E010_scale_free__all__ee48c45.json  OOF = 0.96409, ΔOOF mot E009 = +0.00115, 4/8 folder bedre (fail)
+  - Per fold: 2015 -0.00200, 2016 +0.00185, 2017 +0.00115, 2018 -0.00081, 2019 -0.00047, 2020 +0.00945, 2021 -0.00059, 2022 +0.00335
+  - Δnivå +0.00129, Δtiming -0.00070. Dårligste fold 2020: 0.95328 (E009 0.94383). Std over seeds 0.00026; seed-ensemble 0.96471. Maks RAM 2.9 GB.
+- Gate-beslutning: feilet etter regelen (krever 6/8). Parkert fordi mønsteret er det hypotesen forutsa: gevinst i regimeårene (2020 lavpris, 2022 høypris) og små tap innenfor eller nær støy i de andre årene.
+  Mennesket avgjør om robusthet i ekstreme prisår skal veie tyngre enn 6/8-regelen her. Hypotesen justeres ikke videre mot 8-folds-tallene.
+- Menneskets beslutning 2026-10-06: behold E009. Forbedringene er ikke store nok til å bryte 6/8-regelen.
+- Kode: ikke flettet inn i main. Grenen `exp/E010-scale-free` beholdes slik at resultatet kan spores til commiten.
+
 ## A001 Adversarial validation: trening (2015-2022) mot test (2023-24)
 - Status: analyse (ingen gate)
 - Agent: orkestrator (Opus)

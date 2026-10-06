@@ -52,13 +52,14 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Break-even (E001) og hydraulisk tilstand (E003) er nesten additive (E009). Break-even hjelper Vinje, men koster litt for Tokke G2-G4.
 - Stage-1 nivåmodell (E002), tilsigsanomali og restriksjoner (E004) og monotone constraints (E005) ga ingenting målbart.
 - Gate-commiter forsvinner ved rebase; taggene `result-<hash>` holder dem tilgjengelige.
+- 6/8-regelen i gate holdes også når samlet OOF øker og dårligste fold løftes (E010); små gevinster er ikke grunn til unntak.
 - macOS: to OpenMP-runtimer i én prosess (torch sin og Homebrews for LightGBM/XGBoost) gir vranglås eller segfault. Én felles runtime via `DYLD_LIBRARY_PATH` i `.env` løser det; `DYLD_*` fjernes når prosessen startes gjennom SIP-beskyttede programmer i `/usr/bin` (f.eks. `env`, `perl`).
 
 ## Status og neste steg (oppdateres ved hver pause)
 - Sist oppdatert: 2026-10-06. Gren: `main`.
 - Ferdig: fase 0-3, trekkhypotesene E001-E005 og E009, baselines (E006) og XGBoost (E007). Se `experiments/ledger.md`.
 - Ferdig: E008 UC-Net (tuning 0.95272, under E009 alene, men sterk på Tokke G2-G4 der GBDT er svakest; ensemblekandidat).
-- Parkert: E010 skalafrie trekk (feilet gate 4/8, men løfter 2020 og 2022). Mennesket avgjør.
+- Forkastet: E010 skalafrie trekk (feilet gate 4/8; mennesket valgte å beholde E009).
 - Pågår: fase 5, Optuna-tuning av LightGBM (søkerom godkjent 2026-10-06).
 - Åpent spørsmål til mennesket: volumendringen passer best med tilsiget 1-1,5 døgn senere. Er `volume[start]` startvolumet SHOP fikk?
 - Deretter, i rekkefølge:
