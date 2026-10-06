@@ -1,0 +1,114 @@
+{
+  "exp_id": "E007_xgboost",
+  "commit": "3343333",
+  "config_hash": "24c744ec236e",
+  "config": {
+    "exp_id": "E007_xgboost",
+    "description": "XGBoost (hist, lossguide) on the base features with settings matched to E000 where they correspond; second GBDT family for the ensemble.",
+    "features": "base",
+    "n_threads": 4,
+    "model": {
+      "type": "xgb",
+      "num_boost_round": 300,
+      "params": {
+        "eta": 0.08,
+        "grow_policy": "lossguide",
+        "max_leaves": 63,
+        "max_depth": 0,
+        "min_child_weight": 50,
+        "subsample": 0.5,
+        "colsample_bytree": 0.8,
+        "lambda": 1.0,
+        "max_bin": 256,
+        "max_cat_to_onehot": 1
+      }
+    }
+  },
+  "folds": "tuning",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "label_control": false,
+  "fold_sizes": {
+    "2018": {
+      "n_train": 2543,
+      "n_val": 365
+    },
+    "2020": {
+      "n_train": 2542,
+      "n_val": 366
+    },
+    "2022": {
+      "n_train": 2550,
+      "n_val": 365
+    }
+  },
+  "auc_per_fold": {
+    "2018": 0.9540812108406739,
+    "2020": 0.923255255047425,
+    "2022": 0.9554940687221815
+  },
+  "auc_per_fold_per_seed": {
+    "2018": [
+      0.9547443177748545,
+      0.95319659150948,
+      0.9543027232376872
+    ],
+    "2020": [
+      0.9211693371983635,
+      0.9216354135716869,
+      0.9269610143722248
+    ],
+    "2022": [
+      0.9575202251493264,
+      0.9545384526302868,
+      0.954423528386931
+    ]
+  },
+  "oof_auc": 0.9488750862680067,
+  "oof_auc_std_over_seeds": 0.0006106584154784231,
+  "oof_auc_per_seed": [
+    0.9495625545101399,
+    0.9480786976289735,
+    0.9489840066649068
+  ],
+  "oof_auc_seed_ensemble": 0.9499706844853969,
+  "mean": 0.9442768448700934,
+  "std": 0.014875695409015843,
+  "worst_fold": {
+    "name": "2020",
+    "auc": 0.923255255047425
+  },
+  "diagnostics": {
+    "per_unit": {
+      "Hogga_G1": 0.9474220865102231,
+      "Tokke_G1": 0.946704835370735,
+      "Tokke_G2": 0.9282155532878008,
+      "Tokke_G3": 0.9377550829262065,
+      "Tokke_G4": 0.9283045723318555,
+      "Lio_G1": 0.9356631688849131,
+      "Byrte_G1": 0.9929194984413097,
+      "Vinje_G1": 0.9451132758223966,
+      "Vinje_G2": 0.9468524042635487,
+      "Vinje_G3": 0.9327026078159839,
+      "Haukeli_G1": 0.8581325756097248,
+      "Songa_G1": 0.9667499979183615,
+      "Kjela_G1": 0.9677342591369597,
+      "Vesle Kjela_G1": 0.9796123308514707
+    },
+    "per_year": {
+      "2018": 0.9547379081899818,
+      "2020": 0.925129818525153,
+      "2022": 0.9565827214813973
+    },
+    "level_auc": 0.921699505651445,
+    "timing_auc": 0.9402339302930824
+  },
+  "runtime_s": 300.0,
+  "feature_time_s": 2.1,
+  "max_rss_gb": 3.591,
+  "n_threads": 4,
+  "finished_at": "2026-10-06T07:09:58+00:00"
+}
