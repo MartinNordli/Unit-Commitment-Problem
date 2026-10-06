@@ -25,7 +25,7 @@ Tall hentes uendret fra `results/*.json`.
 - Beslutning og lærdom: Nivå-AUC og timing-AUC er omtrent like (0.934 og 0.933), så begge har rom for forbedring. Timing bør kunne løftes med bedre prisrang-trekk, nivået med fysikktrekk (E001-E004). 2020 (svært lave priser) er dårligste fold, og Haukeli og de identiske Tokke-enhetene er svakest.
 
 ## E001 Fysisk break-even-pris per kraftverk
-- Status: til gate (variant global)
+- Status: akseptert (variant global)
 - Agent: orkestrator (Opus), sekvensielt
 - Hypotese: Break-even-prisen `c = a_up · WV_opp(d+7) - a_ned · WV_ned(d+7)` gjør ukenivået lettere å lære enn rå vannverdier, fordi den samler magasin- og nedstrømsverdien i én pris som kan sammenlignes direkte med timeprisen.
 - Begrunnelse: EDA-funn #3 (nivået er flaskehalsen) og #4 (lokal energiverdi i SHOP). EDA viste at verken lokal eller global konvensjon forklarer Vinje, Haukeli, Kjela og Vesle Kjela, så begge testes og i tillegg begge samtidig (lært vekting).
@@ -37,6 +37,14 @@ Tall hentes uendret fra `results/*.json`.
 - Tuning: results/E001_be_global__tuning__371f67c.json  OOF = 0.95110, ΔOOF = +0.00319 (to gate); per fold 2018 +0.00156, 2020 +0.00348, 2022 +0.00689; Δnivå +0.00318, Δtiming +0.00004; kjøretid 493 s, 2.8 GB
 - Tuning: results/E001_be_local__tuning__371f67c.json  OOF = 0.95103, ΔOOF = +0.00311 (to gate); per fold 2018 +0.00168, 2020 +0.00232, 2022 +0.00782; Δnivå +0.00242, Δtiming -0.00064; kjøretid 524 s, 2.6 GB
 - Beslutning og lærdom: Alle tre konvensjoner gir omtrent +0.003, med stor gevinst for Vinje (+0.026 til +0.030) og tap for Tokke (-0.004 til -0.013). Global gir høyest ΔOOF og minst Tokke-tap, så E001_be_global går til gate. At ingen konvensjon skiller seg klart ut stemmer med EDA-funnet om at ingen av dem forklarer alle kraftverk.
+- Revisor: GODKJENT 2026-10-06. Trekkene leser bare `water_value_end` (d+7) og `volume0`; lekkasjetesten dekker alle tre varianter.
+  Tuning-resultatene er fra 371f67c før rebase på main; commiten holdes tilgjengelig med taggen `result-371f67c`.
+- Gate:   results/E001_be_global__all__5e40201.json  OOF = 0.95701, ΔOOF = +0.00286, 8/8 folder bedre (pass)
+  - Per fold: 2015 +0.00163, 2016 +0.00335, 2017 +0.00171, 2018 +0.00156, 2019 +0.00001, 2020 +0.00348, 2021 +0.00549, 2022 +0.00689
+  - Δnivå +0.00263, Δtiming +0.00012. Beste enheter Vinje G1-G3 (+0.010 til +0.014), dårligste Hogga_G1 -0.0016.
+  - Std over seeds 0.00049; seed-ensemble 0.95784. Trekktid 3.2 s, maks RAM 2.5 GB.
+  - Kjøretid 1399 s (x1.64 mot E000), men kjørt parallelt med E003-gate på samme maskin, så tallet er ikke et rent mål på kostnaden.
+- Gate-beslutning: akseptert. Gevinsten er liten, men konsistent over alle 8 år og ligger i nivået, som forventet.
 
 ## E003 Hydraulisk tilstand i timer full drift
 - Status: akseptert
