@@ -126,7 +126,7 @@ Tall hentes uendret fra `results/*.json`.
 - Beslutning og lærdom: XGBoost med E000-lignende innstillinger er på nivå med LightGBM (se ΔOOF over). Beholdes som andre GBDT-familie til ensemblet; korrelasjonen med LightGBM-OOF avgjør verdien.
 
 ## E009 Hydraulisk tilstand og global break-even sammen
-- Status: kjører
+- Status: til gate
 - Agent: orkestrator (Opus), sekvensielt
 - Hypotese: E001 (global break-even) og E003 (hydraulisk tilstand) gir nivåsignal fra ulike kilder (vannverdi mot pris, og vann som må slippes), så gevinstene legger seg delvis oppå hverandre.
 - Begrunnelse: Begge besto gate hver for seg med 8/8 folder. E001 hjelper mest for Vinje, E003 mest for Haukeli og Tokke, så overlappet er trolig lite.
@@ -134,3 +134,7 @@ Tall hentes uendret fra `results/*.json`.
 - Forventet effekt: +0.001 til +0.003 OOF-AUC mot E003, mest på nivå-AUC for Vinje.
 - Endring: `features.py` (trekksett `hydraulic_be_global` = grunnstamme + `hyd_*` + `be_global_*`). Modellen er frosset lik E000.
 - Notebook-kjøretid: estimert under +1 min (trekkene tar til sammen om lag 6 s).
+- Tuning: results/E009_hydraulic_be_global__tuning__9d854b9.json  OOF = 0.95759, ΔOOF mot E003 = +0.00384 (to gate); per fold 2018 +0.00149, 2020 +0.00611, 2022 +0.00800; Δnivå +0.00389, Δtiming -0.00000; kjøretid 419 s, 3.0 GB
+  - Mot E000: ΔOOF +0.00967, like under grensen på +0.01 i revisorens punkt 12.
+  - Enheter mot E003: Vinje G1-G3 +0.020 til +0.025, Tokke G2-G4 -0.004 til -0.006 (samme mønster som E001 alene).
+- Beslutning og lærdom (tuning): Gevinsten mot E003 er større enn E001 ga alene mot E000 (+0.0032), så de to trekkgruppene utfyller hverandre. Til gate mot E003.
