@@ -79,12 +79,16 @@ The notebook needs no network access, uses 4 CPU threads and writes `{output}`.
 """
 
 RUNTIME_NB1 = """\
-**Runtime.** About 1.5 hours on 4 CPU threads (UC-Net dominates), peak memory about 4 GB.
+**Runtime.** 19 minutes on 4 threads of an Apple M4 laptop, of which UC-Net takes 16; expect up to an hour on
+an older laptop. Peak memory 3.1 GB. The output is identical from run to run on the same machine.
 On macOS, torch and LightGBM must share torch's OpenMP runtime, otherwise the kernel crashes.
 Start Jupyter with `DYLD_LIBRARY_PATH=<site-packages>/torch/lib`; the UC-Net cell checks this and stops
 with a message if it is missing. Linux and Windows need nothing extra."""
 
-RUNTIME_NB2 = "**Runtime.** About 15 minutes on 4 CPU threads, peak memory about 4 GB."
+RUNTIME_NB2 = (
+    "**Runtime.** 3 minutes on 4 threads of an Apple M4 laptop, peak memory 2.9 GB. "
+    "The output is identical from run to run on the same machine."
+)
 
 
 @dataclass
