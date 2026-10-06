@@ -125,3 +125,15 @@ def test_breakeven_matches_topology(builder, static):
     np.testing.assert_allclose(got, np.arcsinh(c / 10.0), rtol=1e-5)
     econ = f.unit[k, f.unit_names.index("be_local_econ_frac")]
     np.testing.assert_allclose(econ, (w.price > c).mean(), rtol=1e-6)
+
+
+def test_hydraulic_be_global_combines_both_sets(builder, static):
+    w = builder.build(1, pd.Timestamp("2019-02-01", tz="UTC"))
+    hyd, be, both = (FEATURE_SETS[k](w, static) for k in ("hydraulic", "be_global", "hydraulic_be_global"))
+    base = FEATURE_SETS["base"](w, static)
+    extra_be = [n for n in be.names if n not in base.names]
+    assert sorted(both.names) == sorted(hyd.names + tuple(extra_be))
+    for name in both.unit_names:
+        src = hyd if name in hyd.unit_names else be
+        got = both.unit[:, both.unit_names.index(name)]
+        np.testing.assert_array_equal(got, src.unit[:, src.unit_names.index(name)])

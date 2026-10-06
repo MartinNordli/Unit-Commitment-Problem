@@ -333,6 +333,13 @@ def build_breakeven(case: CaseWindow, static: StaticContext, conventions: tuple[
     return feats
 
 
+def build_hydraulic_breakeven(case: CaseWindow, static: StaticContext, conventions: tuple[str, ...]) -> CaseFeatures:
+    feats = build_hydraulic(case, static)
+    for convention in conventions:
+        feats = feats.extend(**breakeven_features(case, static, convention))
+    return feats
+
+
 # Feature sets selectable from experiment configs (``features: <name>``).
 FEATURE_SETS = {
     "base": build_features,
@@ -340,4 +347,5 @@ FEATURE_SETS = {
     "be_local": partial(build_breakeven, conventions=("local",)),
     "be_global": partial(build_breakeven, conventions=("global",)),
     "be_both": partial(build_breakeven, conventions=("local", "global")),
+    "hydraulic_be_global": partial(build_hydraulic_breakeven, conventions=("global",)),
 }
