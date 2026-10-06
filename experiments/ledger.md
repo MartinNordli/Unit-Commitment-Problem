@@ -229,7 +229,8 @@ Tall hentes uendret fra `results/*.json`.
   Kandidat for robusthetshypotese: erstatte absolutte pris- og vannverdinivåer med skalafrie størrelser (rang, z, margin mot break-even), vurdert med gate-reglene og dårligste fold.
 
 ## T001 Optuna-tuning av LightGBM på E009-trekkene
-- Status: gate bestått formelt (6/8), men ingen gevinst på de fem rene foldene; E011 tas ikke i bruk før mennesket har avgjort
+- Status: forkastet av mennesket 2026-10-06 (gate 6/8 formelt, men ingen gevinst på de fem rene foldene)
+- Menneskets beslutning 2026-10-06: behold E009 i ensemblet.
 - Agent: orkestrator (Opus)
 - Formål: fase 5. Finne LightGBM-parametre som er bedre og mer stabile over tuning-foldene enn de frosne E000-parametrene.
 - Søkerom: `experiments/tuning/T001_lgbm.yaml`, godkjent av mennesket 2026-10-06 (num_leaves 31-511, min_data_in_leaf 100-20000, learning_rate 0.02-0.15, runder 200-2000, feature_fraction 0.5-1.0, bagging_fraction 0.4-1.0, lambda_l1/l2 0.001-10, max_bin 63-511, path_smooth 0-50).

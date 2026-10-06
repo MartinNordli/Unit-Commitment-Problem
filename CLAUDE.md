@@ -64,7 +64,7 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Ferdig: E008 UC-Net (tuning 0.95272, under E009 alene, men sterk på Tokke G2-G4 der GBDT er svakest; ensemblekandidat).
 - Forkastet: E010 skalafrie trekk (feilet gate 4/8; mennesket valgte å beholde E009).
 - Ferdig: E012 ensemble E009 + E008 (nøstet `all` 0.97847, 8/8 folder).
-- Ferdig: T001 Optuna-tuning (E011): gate 6/8 formelt, men ingen gevinst på de fem rene foldene. Venter på menneskets avgjørelse; anbefaling er å beholde E009.
+- Forkastet: T001 Optuna-tuning (E011): gate 6/8 formelt, men ingen gevinst på de fem rene foldene. Mennesket valgte å beholde E009.
 - Åpent spørsmål til mennesket: volumendringen passer best med tilsiget 1-1,5 døgn senere. Er `volume[start]` startvolumet SHOP fikk?
 - Deretter, i rekkefølge:
   1. Første Kaggle-fil (E009) er lastet opp: offentlig LB 0.97252 mot CV 0.96295. Toppen ligger rundt 0.99, men målet er robusthet, ikke LB-jakt (`submissions/log.md`).
