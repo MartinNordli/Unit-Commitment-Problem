@@ -21,6 +21,7 @@ Eksperimentlogg: `experiments/ledger.md`.
   Der kjøres alt med `PYTHONPATH=src` (ellers importeres hovedmappens kode via det delte miljøet) og `UCPRED_DATA_DIR=<hovedmappe>/data`.
 - Evaluering (eneste lovlige vei): `uv run --env-file .env python -m ucpred.run_cv --config experiments/configs/<exp_id>.yaml --folds {tuning|all|forward} --seeds 0,1,2`
 - Testprediksjon for Kaggle (trening på alle data, snitt over seeds): `uv run --env-file .env python -m ucpred.submit --config experiments/configs/<exp_id>.yaml --seeds 0,1,2`. Skriver `artifacts/submissions/<exp_id>__<commit>.csv`, som føres i `submissions/log.md`. Testsannsynlighetene lagres også i `artifacts/test_preds/`, og `--ensemble results/ensemble__<navn>__all__<commit>.json` blander dem med ensemblets vekter. Bare mennesket laster opp.
+- Korte notebooks: `uv run --env-file .env python -m ucpred.build_notebooks` skriver `notebooks/short/` fra pakkekildene (`--check` feiler hvis de er utdaterte). Rediger aldri notebookene for hånd.
 - Folder regenereres (bare mennesket, ved harness-endring): `uv run --env-file .env python -m ucpred.cv --write`
 - Harness-lås oppdateres (bare mennesket): `uv run --env-file .env python -m ucpred.harness_lock --write`
 
@@ -64,10 +65,11 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Ferdig: E008 UC-Net (tuning 0.95272, under E009 alene, men sterk på Tokke G2-G4 der GBDT er svakest; ensemblekandidat).
 - Forkastet: E010 skalafrie trekk (feilet gate 4/8; mennesket valgte å beholde E009).
 - Ferdig: E012 ensemble E009 + E008 (nøstet `all` 0.97847, 8/8 folder).
+- Ferdig: fase 8, de korte notebookene (N001). Notebook 1 = ensemblet, notebook 2 = E009; begge deterministiske og verifisert fra rådata i ren mappe.
 - Forkastet: T001 Optuna-tuning (E011): gate 6/8 formelt, men ingen gevinst på de fem rene foldene. Mennesket valgte å beholde E009.
 - Åpent spørsmål til mennesket: volumendringen passer best med tilsiget 1-1,5 døgn senere. Er `volume[start]` startvolumet SHOP fikk?
 - Deretter, i rekkefølge:
   1. Første Kaggle-fil (E009) er lastet opp: offentlig LB 0.97252 mot CV 0.96295. Toppen ligger rundt 0.99, men målet er robusthet, ikke LB-jakt (`submissions/log.md`).
-  2. Ensemblefilen (E012) venter på opplasting av mennesket.
+  2. `short_notebook_1__c8c14e7.csv` (ensemblet, fra notebook 1) venter på opplasting av mennesket. Navn, student-ID og lagnavn mangler i notebook-headerne.
   3. Fase 5-6 er i praksis ferdige; XGBoost-tuning droppes (vekt 0-0.05 i ensemblet).
-  4. Fase 7-9: robusthet og tolkning, korte notebooks, figurer og tabeller til rapporten.
+  4. Fase 7 og 9: robusthet og tolkning, figurer og tabeller til rapporten.

@@ -251,3 +251,15 @@ Tall hentes uendret fra `results/*.json`.
 - Beslutning og lærdom: tuningen ga ikke målbar gevinst utenfor foldene den ble tilpasset på, verken alene eller i ensemblet.
   6/8 i gate oppnås fordi tre av de åtte foldene er selve tuning-foldene. Anbefaling: behold E009 i ensemblet (enklere og raskere, like god på ren data). Mennesket avgjør.
   E000-parametrene ligger allerede nær et flatt optimum for disse trekkene.
+
+## N001 Korte notebooks for de to endelige innleveringene
+- Status: ferdig, verifisert ende til ende
+- Agent: orkestrator (Opus)
+- Menneskets valg 2026-10-06: notebook 1 er ensemblet E012 (E009 + E008 UC-Net), notebook 2 er E009 alene som sikring uten nevralt nett.
+- Bygging: `python -m ucpred.build_notebooks` limer inn bare de toppnivådefinisjonene notebookens egen kode når, fra pakkekildene; hyperparametre og ensemblevekter skrives som literaler fra configene og `results/ensemble__lgbm_ucnet__all__c36d784.json`. `requirements.txt` pinner lightgbm, numpy, pandas, pyyaml og torch.
+  En test feiler hvis de lagrede notebookene avviker fra en ny bygging.
+- Verifisering: to kjøringer med `jupyter nbconvert --execute` i en ren mappe med bare notebookene, `requirements.txt` og rådataene (`data/`, `prediction_mapping.csv`, `sample_submission.csv`), 4 tråder, Apple M4.
+  - Notebook 2: 168-173 s, maks 2.9 GB. Utfilen er byte-identisk med `E009_hydraulic_be_global__6ff0c66.csv` (offentlig LB 0.97252) i begge kjøringene.
+  - Notebook 1: 1119 s på strøm (3778 s den andre gangen på batteri), maks 3.1 GB. Utfilen er byte-identisk mellom kjøringene; mot `ensemble__lgbm_ucnet__824716d.csv` er største avvik 1.9e-6 (blandingen der gikk via CSV-avrundede E009-sannsynligheter), rangkorrelasjon 0.999999999999.
+- Gjenstår: navn, student-ID og Kaggle-lagnavn i headeren (mennesket).
+
