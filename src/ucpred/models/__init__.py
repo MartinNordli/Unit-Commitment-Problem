@@ -22,4 +22,8 @@ def build_model(model_cfg: dict, n_threads: int):
         from .xgb import XGBModel
 
         return XGBModel(model_cfg, n_threads)
+    if kind == "ucnet":
+        from .ucnet import UCNetModel
+
+        return UCNetModel(model_cfg, n_threads)
     raise ValueError(f"Unknown model type {kind!r}")

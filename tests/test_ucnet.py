@@ -1,0 +1,52 @@
+import numpy as np
+import pytest
+import torch
+
+from ucpred import config as C
+from ucpred.dataset import CaseData
+from ucpred.features import StaticContext, build_features
+from ucpred.models import build_model
+from ucpred.models.ucnet import PRIORITY, UCNet, case_arrays
+
+TINY = {
+    "type": "ucnet",
+    "arch": {"d": 16, "n_blocks": 2, "n_attn": 1, "heads": 2},
+    "train": {"epochs": 2, "batch_size": 8},
+}
+
+
+@pytest.fixture(scope="module")
+def small(raw, builder):
+    static = StaticContext.from_raw(raw)
+    cases = raw.train_cases.iloc[:40]
+    feats = [build_features(w, static) for w in builder.build_all(cases)]
+    return CaseData(cases[C.ID_COL].to_numpy(), feats, raw.targets[:40])
+
+
+def test_case_arrays_layout(small):
+    seq, static = case_arrays(small.features[:2])
+    f = small.features[1]
+    n_h, n_uh = f.hourly.shape[1], f.unit_hourly.shape[2]
+    assert seq.shape == (2, C.N_HOURS, n_h + C.N_UNITS * n_uh)
+    np.testing.assert_array_equal(seq[1, 17, n_h + 3 * n_uh : n_h + 4 * n_uh], f.unit_hourly[3, 17])
+    np.testing.assert_array_equal(static[1], f.unit.reshape(-1))
+
+
+def test_priority_is_respected_for_any_input():
+    torch.manual_seed(0)
+    net = UCNet(10, 6, d=16, n_blocks=2, n_attn=1, heads=2).eval()
+    logits, level = net(torch.randn(5, C.N_HOURS, 10) * 5, torch.randn(5, 6) * 5)
+    assert logits.shape == (5, C.N_UNITS, C.N_HOURS) and level.shape == (5, C.N_UNITS)
+    idx = {u: i for i, u in enumerate(C.UNITS)}
+    for a, b in PRIORITY:
+        assert (logits[:, idx[a]] >= logits[:, idx[b]]).all()
+
+
+def test_fit_predict_deterministic(small):
+    preds = [
+        build_model(TINY, 2).fit(small.subset(np.arange(30)), seed=3).predict(small.subset(np.arange(30, 40)))
+        for _ in range(2)
+    ]
+    assert preds[0].shape == (10, C.N_UNITS, C.N_HOURS)
+    assert np.isfinite(preds[0]).all() and (preds[0] > 0).all() and (preds[0] < 1).all()
+    np.testing.assert_array_equal(preds[0], preds[1])
