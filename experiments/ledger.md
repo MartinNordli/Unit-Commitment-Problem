@@ -25,10 +25,12 @@ Tall hentes uendret fra `results/*.json`.
 - Beslutning og lærdom: Nivå-AUC og timing-AUC er omtrent like (0.934 og 0.933), så begge har rom for forbedring. Timing bør kunne løftes med bedre prisrang-trekk, nivået med fysikktrekk (E001-E004). 2020 (svært lave priser) er dårligste fold, og Haukeli og de identiske Tokke-enhetene er svakest.
 
 ## E003 Hydraulisk tilstand i timer full drift
-- Status: kjører
+- Status: til gate
 - Agent: orkestrator (Opus), sekvensielt
 - Hypotese: Lagret vann, ukas tilsig og overløpspress, uttrykt i timer drift på full kapasitet per kraftverk, forklarer tvungen kjøring og tilbakeholdenhet bedre enn fyllingsgrad alene.
 - Begrunnelse: EDA-funn #3 (nivået er flaskehalsen). Sjekk på hver 5. treningscase: overløpspress har Spearman +0.23 til +0.50 mot ukentlig på-andel, høyere enn fyllingsgrad for Hogga og Tokke.
 - Forventet effekt: +0.001 til +0.004 OOF-AUC, mest på nivå-AUC og enheter med små magasiner (Tokke, Vinje, Haukeli).
 - Endring: `topology.py` (`catchment`, `upstream_reservoirs`, `plant_capacity`), `features.py` (+7 enhetstrekk: `hyd_*`). Konvertering med energiekvivalent ved startvolum. Modellen er frosset lik E000.
 - Notebook-kjøretid: estimert under +1 min.
+- Tuning: results/E003_hydraulic__tuning__d2ed9a0.json  OOF = 0.95374, ΔOOF = +0.00583 (to gate); per fold 2018 +0.00123, 2020 +0.01593, 2022 +0.00169; Δnivå +0.00658, Δtiming +0.00096; kjøretid 829 s, 3.4 GB
+- Beslutning og lærdom: Største gevinst så langt: ΔOOF +0.0058, 2020-folden +0.016 og Haukeli +0.054. Overløpspress og lagring i timer full drift forklarer nivået i lavprisåret, der prisen alene sier lite.
