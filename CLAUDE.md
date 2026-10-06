@@ -11,12 +11,11 @@ Eksperimentlogg: `experiments/ledger.md`.
 
 ## Kommandoer
 - Miljø: `export UV_PROJECT_ENVIRONMENT=~/.venvs/sintef-ucpred` (i hvert skall, eller i `~/.zshrc`), deretter `uv sync`.
-  Prosjektet ligger på iCloud-synkronisert Skrivebord.
-  iCloud setter `hidden`-flagg på punktmapper (Python ignorerer da `.pth`-filen), henter tilbake slettede `.venv`-mapper som ikke-nedlastede plassholdere (da henger `uv run`), og omdøper en `.venv`-symlenke til `.venv 2` ved konflikt.
-  Miljøet må derfor ligge utenfor prosjektmappen og velges med miljøvariabelen, ikke med en `.venv` i prosjektet.
+  Prosjektet ligger i `~/Projects/Course project/sintef_project` (flyttet ut av iCloud 2026-10-06).
+  Miljøet ligger utenfor prosjektmappen fordi hovedmappen og alle worktrees deler det.
 - Tester: `uv run pytest -q`.
 - Sammenligning mot referanse med gate-reglene: `uv run python -m ucpred.compare results/<kandidat>.json --ref results/<referanse>.json --noise <støynivå>`.
-- Worktrees legges i `~/worktrees/sintef/<navn>` (utenfor iCloud).
+- Worktrees legges i `~/worktrees/sintef/<navn>`.
   Der kjøres alt med `PYTHONPATH=src` (ellers importeres hovedmappens kode via det delte miljøet) og `UCPRED_DATA_DIR=<hovedmappe>/data`.
 - Evaluering (eneste lovlige vei): `uv run python -m ucpred.run_cv --config experiments/configs/<exp_id>.yaml --folds {tuning|all|forward} --seeds 0,1,2`
 - Testprediksjon for Kaggle (trening på alle data, snitt over seeds): `uv run python -m ucpred.submit --config experiments/configs/<exp_id>.yaml --seeds 0,1,2`. Skriver `artifacts/submissions/<exp_id>__<commit>.csv`. Bare mennesket laster opp.
