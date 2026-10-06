@@ -1,0 +1,90 @@
+{
+  "exp_id": "E009_hydraulic_be_global",
+  "commit": "1cdeebe",
+  "config_hash": "912ff66127cd",
+  "config": {
+    "exp_id": "E009_hydraulic_be_global",
+    "description": "E003 hydraulic state features plus E001 global break-even features; model frozen to E000.",
+    "features": "hydraulic_be_global",
+    "n_threads": 4,
+    "model": {
+      "type": "lgbm",
+      "num_boost_round": 300,
+      "params": {
+        "learning_rate": 0.08,
+        "num_leaves": 63,
+        "min_data_in_leaf": 500,
+        "feature_fraction": 0.8,
+        "bagging_fraction": 0.5,
+        "bagging_freq": 1,
+        "lambda_l2": 1.0,
+        "max_bin": 255
+      }
+    }
+  },
+  "folds": "forward",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "label_control": false,
+  "fold_sizes": {
+    "forward2022": {
+      "n_train": 2550,
+      "n_val": 365
+    }
+  },
+  "auc_per_fold": {
+    "forward2022": 0.9641205503794521
+  },
+  "auc_per_fold_per_seed": {
+    "forward2022": [
+      0.9648134424455268,
+      0.9644562990244709,
+      0.9630919096683584
+    ]
+  },
+  "oof_auc": 0.9641205503794521,
+  "oof_auc_std_over_seeds": 0.0007418284348779741,
+  "oof_auc_per_seed": [
+    0.9648134424455268,
+    0.9644562990244709,
+    0.9630919096683584
+  ],
+  "oof_auc_seed_ensemble": 0.9650995295365882,
+  "mean": 0.9641205503794521,
+  "std": 0.0,
+  "worst_fold": {
+    "name": "forward2022",
+    "auc": 0.9641205503794521
+  },
+  "diagnostics": {
+    "per_unit": {
+      "Hogga_G1": 0.9306389949171352,
+      "Tokke_G1": 0.9690543968801614,
+      "Tokke_G2": 0.959318161531138,
+      "Tokke_G3": 0.9665070850137096,
+      "Tokke_G4": 0.9558872409833892,
+      "Lio_G1": 0.9272599312733588,
+      "Byrte_G1": 0.9987757525792145,
+      "Vinje_G1": 0.9738661422496343,
+      "Vinje_G2": 0.9724927932960598,
+      "Vinje_G3": 0.9567720004539224,
+      "Haukeli_G1": 0.9186198439893553,
+      "Songa_G1": 0.9926041850527748,
+      "Kjela_G1": 0.9753658383603835,
+      "Vesle Kjela_G1": 0.9957742435987257
+    },
+    "per_year": {
+      "2022": 0.9650995295365882
+    },
+    "level_auc": 0.9203074029406486,
+    "timing_auc": 0.9699703092192108
+  },
+  "runtime_s": 177.1,
+  "feature_time_s": 3.9,
+  "max_rss_gb": 2.701,
+  "n_threads": 4,
+  "finished_at": "2026-10-06T10:51:17+00:00"
+}

@@ -146,3 +146,9 @@ Tall hentes uendret fra `results/*.json`.
   - Std over seeds 0.00021; seed-ensemble 0.96365. Trekktid 3.5 s, maks RAM 3.1 GB.
   - Kjøretid 1128 s, men maskinen var delvis opptatt med andre kjøringer, så tallet er ikke et rent mål på kostnaden.
 - Gate-beslutning: akseptert som ny beste konfigurasjon og referanse for neste trekkhypoteser.
+- Forward (milepæl slutten av fase 4b, visning 1 og 2 av 5, 2026-10-06):
+  - results/E000_reference_lgbm__forward__1cdeebe.json  AUC 2022 = 0.95443
+  - results/E009_hydraulic_be_global__forward__1cdeebe.json  AUC 2022 = 0.96412, ΔOOF +0.00969; Δnivå +0.01039, Δtiming -0.00015
+  - Enheter mot E000: Vinje G1-G3 +0.019 til +0.037; Hogga_G1 -0.016, Tokke_G4 -0.011, Tokke_G3 -0.009.
+  - Lærdom: forward-AUC er bit-identisk med 2022-folden i `all`, fordi 2022 er siste år og LOYO-2022 også trener på 2015-2021. Visningen gir derfor ingen ny informasjon i dagens harness.
+    Tapet for Hogga og Tokke i 2022 kommer fra break-even-trekkene (samme mønster som E001) og er en kandidat for en egen robusthetshypotese.

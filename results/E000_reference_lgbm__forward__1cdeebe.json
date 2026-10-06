@@ -1,0 +1,90 @@
+{
+  "exp_id": "E000_reference_lgbm",
+  "commit": "1cdeebe",
+  "config_hash": "f9dbea5244d5",
+  "config": {
+    "exp_id": "E000_reference_lgbm",
+    "description": "Reference LightGBM on the base feature set with frozen hyperparameters and a fixed number of rounds.",
+    "features": "base",
+    "n_threads": 4,
+    "model": {
+      "type": "lgbm",
+      "num_boost_round": 300,
+      "params": {
+        "learning_rate": 0.08,
+        "num_leaves": 63,
+        "min_data_in_leaf": 500,
+        "feature_fraction": 0.8,
+        "bagging_fraction": 0.5,
+        "bagging_freq": 1,
+        "lambda_l2": 1.0,
+        "max_bin": 255
+      }
+    }
+  },
+  "folds": "forward",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "label_control": false,
+  "fold_sizes": {
+    "forward2022": {
+      "n_train": 2550,
+      "n_val": 365
+    }
+  },
+  "auc_per_fold": {
+    "forward2022": 0.954433673183117
+  },
+  "auc_per_fold_per_seed": {
+    "forward2022": [
+      0.9533918902371323,
+      0.9561262256708691,
+      0.9537829036413495
+    ]
+  },
+  "oof_auc": 0.954433673183117,
+  "oof_auc_std_over_seeds": 0.0012074141276342946,
+  "oof_auc_per_seed": [
+    0.9533918902371323,
+    0.9561262256708691,
+    0.9537829036413495
+  ],
+  "oof_auc_seed_ensemble": 0.9555133410047636,
+  "mean": 0.954433673183117,
+  "std": 0.0,
+  "worst_fold": {
+    "name": "forward2022",
+    "auc": 0.954433673183117
+  },
+  "diagnostics": {
+    "per_unit": {
+      "Hogga_G1": 0.9463915413838129,
+      "Tokke_G1": 0.9748664507644955,
+      "Tokke_G2": 0.967394120816208,
+      "Tokke_G3": 0.9753116325189474,
+      "Tokke_G4": 0.9664226723292311,
+      "Lio_G1": 0.9102939273010566,
+      "Byrte_G1": 0.9939516162723607,
+      "Vinje_G1": 0.9369532154479927,
+      "Vinje_G2": 0.9380673974076746,
+      "Vinje_G3": 0.9382516332580856,
+      "Haukeli_G1": 0.9169667876461846,
+      "Songa_G1": 0.9879666787291717,
+      "Kjela_G1": 0.9685210017155994,
+      "Vesle Kjela_G1": 0.9886395023054764
+    },
+    "per_year": {
+      "2022": 0.9555133410047636
+    },
+    "level_auc": 0.9099162366944378,
+    "timing_auc": 0.9701187911268868
+  },
+  "runtime_s": 157.4,
+  "feature_time_s": 2.6,
+  "max_rss_gb": 2.077,
+  "n_threads": 4,
+  "finished_at": "2026-10-06T10:48:18+00:00"
+}
