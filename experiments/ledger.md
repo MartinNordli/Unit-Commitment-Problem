@@ -318,7 +318,7 @@ Tall hentes uendret fra `results/*.json`.
   - `price_noise`: E009 -0.01113, E008 -0.00814, ensemble -0.00886.
 - Lærdom: Ensemblet tåler at pris og vannverdi skaleres sammen; et firedoblet prisnivå koster 0.0015, og ensemblet er mer stabilt enn begge medlemmene.
   Negative priser i de billigste timene slår modellene nesten av der (fra 0.37 til 0.05). Det er riktig retning, siden produksjon da koster penger og overløp er gratis, men omfanget kan ikke kontrolleres uten SHOP.
-  I treningsdataene gikk enheter i 37 % av disse timene, trolig pga. tvungen vannføring eller fulle magasin, så den sanne responsen er neppe så kraftig. Testårene har negative priser (ned til -62, A001), så dette er den største kjente robusthetsrisikoen.
+  Før forstyrrelsen ga modellen i snitt P(på) 0.37 i disse timene, så enheter går ofte selv i ukas billigste timer (trolig pga. tvungen vannføring eller fulle magasin), og den sanne responsen på negative priser er neppe så kraftig for alle enheter. Testårene har negative priser (ned til -62, A001), så dette er den største kjente robusthetsrisikoen.
   Prisstøy endrer rekkefølgen på timene, så fallet der er forventet og sier mest om at timingen følger prisrangen.
 
 ## A005 Integrated gradients for UC-Net (E008)
