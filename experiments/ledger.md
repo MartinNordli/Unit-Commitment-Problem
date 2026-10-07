@@ -266,7 +266,7 @@ Tall hentes uendret fra `results/*.json`.
 
 
 ## A002 Tolkning og tilpasningsdiagnostikk for E009 (LightGBM)
-- Status: analyse (ingen gate), kjører
+- Status: ferdig (analyse, ingen gate)
 - Agent: orkestrator (Opus)
 - Formål: fase 7, modelltolkning til rapporten og tegn på over- eller undertilpasning.
 - Metode: `python -m ucpred.interpret --config experiments/configs/E009_hydraulic_be_global.yaml --seed 0`. Fold-modellene trenes som i run_cv (`all`, seed 0).
@@ -274,14 +274,32 @@ Tall hentes uendret fra `results/*.json`.
   - TreeSHAP (`pred_contrib`) på 48 valideringscaser per fold, oppsummert per trekk, trekkgruppe og enhet, med avhengighetskurver for de 12 viktigste trekkene.
   - Gruppert permutasjonsviktighet: fall i fold-AUC når en trekkgruppe flyttes til en annen case i samme fold (2 gjentak). Gruppen `unit` er lik i alle caser og permuteres ikke.
   - Grupper: `price_level`, `price_shape`, `calendar`, `unit`, `water_value`, `reservoir`, `hydraulic` (E003) og `breakeven` (E001).
+- Resultat: results/interpret__E009_hydraulic_be_global__f6ad7c7.json (1303 s). Fold-AUC er identisk med seed 0 i results/E009_hydraulic_be_global__all__b31aa8d.json i alle 8 folder.
+  - Permutasjon, fall i fold-AUC (snitt over folder): `water_value` 0.32981, `breakeven` 0.02669, `hydraulic` 0.02001, `price_shape` 0.00601, `calendar` 0.00398, `reservoir` 0.00284, `price_level` 0.00070.
+  - TreeSHAP, snitt av |bidrag| i logit per gruppe: `water_value` 3.353, `unit` 1.002, `hydraulic` 0.719, `breakeven` 0.398, `price_shape` 0.353, `calendar` 0.231, `price_level` 0.224, `reservoir` 0.181.
+  - Viktigste enkelttrekk (SHAP): `margin_wv_up` 2.020, `price_over_wv_up` 1.165, `unit_id` 0.867, `wv_down_asinh` 0.544, `hyd_overflow_pressure` 0.433.
+  - Per enhet: break-even betyr mest for Vinje G1 (0.898, nest største gruppe der), hydraulisk tilstand mest for Haukeli (1.016).
+  - Læringskurver: validerings-AUC flater ut og faller aldri merkbart; etter 300 runder er den innen 0.0001 av beste punkt i alle folder (beste runde 125-300). Trenings-AUC på et utvalg av samme størrelse er 0.993-0.994, mot 0.943-0.973 på validering.
+- Lærdom: Modellen er i hovedsak en sammenligning av timepris mot vannverdien oppstrøms, slik SHOP-økonomien tilsier. Break-even og hydraulisk tilstand bærer hver om lag 0.02-0.03 AUC som ingen andre grupper dekker.
+  Absolutt prisnivå, som skiller testårene mest (A001), har nesten ingen egen verdi (0.0007), så prisregimeskiftet treffer modellen hovedsakelig via vannverdiene og marginene.
+  Gapet mellom trening og validering er stort, men flere runder skader ikke, så det er ikke tegn på overtilpasning til runder; gapet speiler at ukenivået i nye år er vanskelig (se A003).
 
 ## A003 Feilanalyse av ensemblet E012
-- Status: analyse (ingen gate), kjører
+- Status: ferdig (analyse, ingen gate)
 - Agent: orkestrator (Opus)
 - Formål: fase 7, hvor og når ensemblet feiler, og om nivå eller timing begrenser det.
 - Metode: `python -m ucpred.errors --ensemble results/ensemble__lgbm_ucnet__all__c36d784.json`. Nøstede ensembleprediksjoner gjenskapes fra medlemmenes OOF-filer (SHA256-sjekk mot ensembleresultatet, og nøstet AUC må stemme).
-  - Rutenett for nivå og timing: par (case, enhet) rangeres først etter ukenivå (modell eller sann andel) og så etter timing innen paret (ingen, modell eller sann).
+  - Rutenett for antall og timing: harde 0/1-timeplaner der hvert par (case, enhet) slås på i et antall timer (modellens forventede antall, avrundet, eller det sanne) valgt etter en timerekkefølge (modellens sannsynligheter eller den sanne timeplanen). AUC for en hard timeplan er balansert nøyaktighet, og sant antall med sann rekkefølge gir 1.
+    Første versjon rangerte par etter nivå og så timer etter timing; den viste nesten ingen forskjell mellom timingvariantene fordi micro-AUC nesten bare består av sammenligninger mellom timer i ulike par. Den ble erstattet før resultatet ble brukt.
   - Pålitelighet (kalibrering), AUC per år og enhet, per kvintil av ukens snittpris, per måned, og de 15 casene med lavest AUC.
+- Resultat: results/errors__lgbm_ucnet__ab91ca3.json. Gjenskapt nøstet AUC 0.97847 er lik ensembleresultatet.
+  - Antall og timing (ensemble): modellens antall og rekkefølge 0.90520; sant antall og modellens rekkefølge 0.96982; modellens antall og sann rekkefølge 0.91738. E009 og E008 har samme mønster (0.880/0.968/0.892 og 0.886/0.967/0.898).
+  - Bare sann ukeandel per par, uten timeinformasjon: 0.98089, over ensemblet.
+  - Nivå-AUC 0.95887 og timing-AUC 0.94107 for ensemblet, mot 0.94290/0.93473 for E009 og 0.94336/0.93389 for E008.
+  - Kalibrering: ensemblet ligger nær diagonalen (predikert 0.855 mot observert 0.830 i nest øverste bin); E008 alene er overkonfident (0.855 mot 0.753), E009 i mindre grad (0.855 mot 0.808).
+  - Svakest: enhetene Haukeli G1 0.94433, Lio G1 0.95616, Vinje G3 0.96055; året 2020 0.95938 (beste 2015 0.98390); Haukeli G1 i 2020 0.83370; billigste priskvintil (ukesnitt 1.1-21.3 EUR/MWh) 0.96916 mot 0.97724-0.98100 ellers; juli 0.96354 mot januar 0.98933.
+  - Verste uker: flere er sommeren 2020 med ukesnitt rundt 1.5 EUR/MWh, der Vinje G3 og Tokke G2/G4 gikk nesten hele uka mens ensemblet spådde lite drift; vinteren 2020 med Haukeli G1; og juni 2022 rett etter prishoppet. 15 uker har bare én etikettverdi og ingen AUC.
+- Lærdom: Hvor mange timer en enhet går i uka forklarer om lag fem ganger så mye av feilen i harde timeplaner som hvilke timer (0.065 mot 0.012 i balansert nøyaktighet). Videre forbedring må komme fra ukenivået, særlig i lavpris- og flomuker der enheter kjører for å unngå flomtap.
 
 ## A004 Stresstester for E009, E008 og ensemblet
 - Status: analyse (ingen gate), kjører
