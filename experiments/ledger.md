@@ -292,13 +292,14 @@ Tall hentes uendret fra `results/*.json`.
   - Rutenett for antall og timing: harde 0/1-timeplaner der hvert par (case, enhet) slås på i et antall timer (modellens forventede antall, avrundet, eller det sanne) valgt etter en timerekkefølge (modellens sannsynligheter eller den sanne timeplanen). AUC for en hard timeplan er balansert nøyaktighet, og sant antall med sann rekkefølge gir 1.
     Første versjon rangerte par etter nivå og så timer etter timing; den viste nesten ingen forskjell mellom timingvariantene fordi micro-AUC nesten bare består av sammenligninger mellom timer i ulike par. Den ble erstattet før resultatet ble brukt.
   - Pålitelighet (kalibrering), AUC per år og enhet, per kvintil av ukens snittpris, per måned, og de 15 casene med lavest AUC.
-- Resultat: results/errors__lgbm_ucnet__ab91ca3.json. Gjenskapt nøstet AUC 0.97847 er lik ensembleresultatet.
+- Resultat: results/errors__lgbm_ucnet__57c9687.json (de samme tallene som første kjøring, results/errors__lgbm_ucnet__ab91ca3.json, men verste uker rangert etter feil og én uke per episode). Gjenskapt nøstet AUC 0.97847 er lik ensembleresultatet.
   - Antall og timing (ensemble): modellens antall og rekkefølge 0.90520; sant antall og modellens rekkefølge 0.96982; modellens antall og sann rekkefølge 0.91738. E009 og E008 har samme mønster (0.880/0.968/0.892 og 0.886/0.967/0.898).
   - Bare sann ukeandel per par, uten timeinformasjon: 0.98089, over ensemblet.
   - Nivå-AUC 0.95887 og timing-AUC 0.94107 for ensemblet, mot 0.94290/0.93473 for E009 og 0.94336/0.93389 for E008.
   - Kalibrering: ensemblet ligger nær diagonalen (predikert 0.855 mot observert 0.830 i nest øverste bin); E008 alene er overkonfident (0.855 mot 0.753), E009 i mindre grad (0.855 mot 0.808).
   - Svakest: enhetene Haukeli G1 0.94433, Lio G1 0.95616, Vinje G3 0.96055; året 2020 0.95938 (beste 2015 0.98390); Haukeli G1 i 2020 0.83370; billigste priskvintil (ukesnitt 1.1-21.3 EUR/MWh) 0.96916 mot 0.97724-0.98100 ellers; juli 0.96354 mot januar 0.98933.
-  - Verste uker: flere er sommeren 2020 med ukesnitt rundt 1.5 EUR/MWh, der Vinje G3 og Tokke G2/G4 gikk nesten hele uka mens ensemblet spådde lite drift; vinteren 2020 med Haukeli G1; og juni 2022 rett etter prishoppet. 15 uker har bare én etikettverdi og ingen AUC.
+  - Verste uker etter gjennomsnittlig absolutt feil, én per episode (minst 28 dager mellom starttidene): 2020-07-11 (0.443, ukesnitt 1.6 EUR/MWh; Vinje G3 og Tokke G2/G4 gikk nesten hele uka mens ensemblet spådde lite drift), 2022-11-11 (0.328; Tokke G1-G4 spådd på hele uka, gikk bare i pristoppene), 2018-08-05 (0.323; Tokke G2-G4).
+    De åtte verste ukene før episodefilteret var alle i juni-juli 2020. AUC per uke rangeres bare der den sjeldneste etiketten dekker minst 5 % av timene (2755 uker), fordi uker med én avvikende blokk gir ustabil AUC.
 - Lærdom: Hvor mange timer en enhet går i uka forklarer om lag fem ganger så mye av feilen i harde timeplaner som hvilke timer (0.065 mot 0.012 i balansert nøyaktighet). Videre forbedring må komme fra ukenivået, særlig i lavpris- og flomuker der enheter trolig kjører for å unngå overløp.
 
 ## A004 Stresstester for E009, E008 og ensemblet
