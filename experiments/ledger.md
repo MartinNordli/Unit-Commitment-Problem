@@ -264,3 +264,31 @@ Tall hentes uendret fra `results/*.json`.
 - Offentlig LB for notebook 1 (`short_notebook_1__c8c14e7.csv`): 0.98506 mot nøstet CV 0.97847; E009 alene har 0.97252 mot 0.96295. Ensemblet løfter altså LB med 0.0125 og CV med 0.0155, så gevinsten holder på nye år.
 - Headeren har gruppens eneste medlem, Martin Nordli Almenningen (562274), og Kaggle-lagnavnet «Martin A g.93» (2026-10-07).
 
+
+## A002 Tolkning og tilpasningsdiagnostikk for E009 (LightGBM)
+- Status: analyse (ingen gate), kjører
+- Agent: orkestrator (Opus)
+- Formål: fase 7, modelltolkning til rapporten og tegn på over- eller undertilpasning.
+- Metode: `python -m ucpred.interpret --config experiments/configs/E009_hydraulic_be_global.yaml --seed 0`. Fold-modellene trenes som i run_cv (`all`, seed 0).
+  - Læringskurver: AUC på valideringsfolden og på et fast utvalg treningscaser for hver 25. runde.
+  - TreeSHAP (`pred_contrib`) på 48 valideringscaser per fold, oppsummert per trekk, trekkgruppe og enhet, med avhengighetskurver for de 12 viktigste trekkene.
+  - Gruppert permutasjonsviktighet: fall i fold-AUC når en trekkgruppe flyttes til en annen case i samme fold (2 gjentak). Gruppen `unit` er lik i alle caser og permuteres ikke.
+  - Grupper: `price_level`, `price_shape`, `calendar`, `unit`, `water_value`, `reservoir`, `hydraulic` (E003) og `breakeven` (E001).
+
+## A003 Feilanalyse av ensemblet E012
+- Status: analyse (ingen gate), kjører
+- Agent: orkestrator (Opus)
+- Formål: fase 7, hvor og når ensemblet feiler, og om nivå eller timing begrenser det.
+- Metode: `python -m ucpred.errors --ensemble results/ensemble__lgbm_ucnet__all__c36d784.json`. Nøstede ensembleprediksjoner gjenskapes fra medlemmenes OOF-filer (SHA256-sjekk mot ensembleresultatet, og nøstet AUC må stemme).
+  - Rutenett for nivå og timing: par (case, enhet) rangeres først etter ukenivå (modell eller sann andel) og så etter timing innen paret (ingen, modell eller sann).
+  - Pålitelighet (kalibrering), AUC per år og enhet, per kvintil av ukens snittpris, per måned, og de 15 casene med lavest AUC.
+
+## A004 Stresstester for E009, E008 og ensemblet
+- Status: analyse (ingen gate), kjører
+- Agent: orkestrator (Opus)
+- Formål: fase 7, robusthet mot prisregimet i 2023-24 (annet prisnivå og negative priser, se A001).
+- Metode: `python -m ucpred.stress --ensemble results/ensemble__lgbm_ucnet__all__c36d784.json`. Fold-modellene trenes som i run_cv (`all`, seed 0), og valideringscasene predikeres på nytt med forstyrret input. Medlemmene blandes med de nøstede vektene per fold.
+  - `scale_0.5`, `scale_2`, `scale_4`: priser og vannverdier ganget med k. Økonomien i timeplanen er nesten uendret (bare startkostnadene skalerer ikke).
+  - `negative_cheapest`: de billigste 10 % av ukens timer flyttes under -20 EUR/MWh med uendret rekkefølge.
+  - `price_noise`: hver timepris ganges med exp(N(0, 0.1)).
+  - Etikettene beholdes, så AUC etter forstyrrelse er et mål på følsomhet, ikke en sann score.
