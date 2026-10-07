@@ -299,7 +299,7 @@ Tall hentes uendret fra `results/*.json`.
   - Kalibrering: ensemblet ligger nær diagonalen (predikert 0.855 mot observert 0.830 i nest øverste bin); E008 alene er overkonfident (0.855 mot 0.753), E009 i mindre grad (0.855 mot 0.808).
   - Svakest: enhetene Haukeli G1 0.94433, Lio G1 0.95616, Vinje G3 0.96055; året 2020 0.95938 (beste 2015 0.98390); Haukeli G1 i 2020 0.83370; billigste priskvintil (ukesnitt 1.1-21.3 EUR/MWh) 0.96916 mot 0.97724-0.98100 ellers; juli 0.96354 mot januar 0.98933.
   - Verste uker: flere er sommeren 2020 med ukesnitt rundt 1.5 EUR/MWh, der Vinje G3 og Tokke G2/G4 gikk nesten hele uka mens ensemblet spådde lite drift; vinteren 2020 med Haukeli G1; og juni 2022 rett etter prishoppet. 15 uker har bare én etikettverdi og ingen AUC.
-- Lærdom: Hvor mange timer en enhet går i uka forklarer om lag fem ganger så mye av feilen i harde timeplaner som hvilke timer (0.065 mot 0.012 i balansert nøyaktighet). Videre forbedring må komme fra ukenivået, særlig i lavpris- og flomuker der enheter kjører for å unngå flomtap.
+- Lærdom: Hvor mange timer en enhet går i uka forklarer om lag fem ganger så mye av feilen i harde timeplaner som hvilke timer (0.065 mot 0.012 i balansert nøyaktighet). Videre forbedring må komme fra ukenivået, særlig i lavpris- og flomuker der enheter trolig kjører for å unngå overløp.
 
 ## A004 Stresstester for E009, E008 og ensemblet
 - Status: analyse (ingen gate), kjører
