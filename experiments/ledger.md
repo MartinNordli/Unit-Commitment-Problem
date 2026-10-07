@@ -303,7 +303,7 @@ Tall hentes uendret fra `results/*.json`.
 - Lærdom: Hvor mange timer en enhet går i uka forklarer om lag fem ganger så mye av feilen i harde timeplaner som hvilke timer (0.065 mot 0.012 i balansert nøyaktighet). Videre forbedring må komme fra ukenivået, særlig i lavpris- og flomuker der enheter trolig kjører for å unngå overløp.
 
 ## A004 Stresstester for E009, E008 og ensemblet
-- Status: analyse (ingen gate), kjører
+- Status: ferdig (analyse, ingen gate)
 - Agent: orkestrator (Opus)
 - Formål: fase 7, robusthet mot prisregimet i 2023-24 (annet prisnivå og negative priser, se A001).
 - Metode: `python -m ucpred.stress --ensemble results/ensemble__lgbm_ucnet__all__c36d784.json`. Fold-modellene trenes som i run_cv (`all`, seed 0), og valideringscasene predikeres på nytt med forstyrret input. Medlemmene blandes med de nøstede vektene per fold.
@@ -311,6 +311,15 @@ Tall hentes uendret fra `results/*.json`.
   - `negative_cheapest`: de billigste 10 % av ukens timer flyttes under -20 EUR/MWh med uendret rekkefølge.
   - `price_noise`: hver timepris ganges med exp(N(0, 0.1)).
   - Etikettene beholdes, så AUC etter forstyrrelse er et mål på følsomhet, ikke en sann score.
+- Resultat: results/stress__lgbm_ucnet__3d108b7.json (3775 s). Fold-AUC uten forstyrrelse er identisk med seed 0 i results/E009_hydraulic_be_global__all__b31aa8d.json og results/E008_ucnet__all__5cdfe98.json i alle 8 folder.
+  - Uten forstyrrelse (seed 0, nøstede vekter): E009 0.96279, E008 0.95894, ensemble 0.97661.
+  - `scale_0.5` / `scale_2` / `scale_4`, endring i AUC: E009 -0.00566 / -0.00044 / -0.00354; E008 -0.00322 / +0.00034 / -0.00150; ensemble -0.00281 / +0.00018 / -0.00145. Største fold-fall for ensemblet er 2020 ved ×0.5 (-0.0140).
+  - `negative_cheapest`: E009 -0.02690, E008 -0.02923, ensemble -0.03126. Snitt av P(på) i de forstyrrede timene faller fra 0.3716 til 0.0465 for ensemblet.
+  - `price_noise`: E009 -0.01113, E008 -0.00814, ensemble -0.00886.
+- Lærdom: Ensemblet tåler at pris og vannverdi skaleres sammen; et firedoblet prisnivå koster 0.0015, og ensemblet er mer stabilt enn begge medlemmene.
+  Negative priser i de billigste timene slår modellene nesten av der (fra 0.37 til 0.05). Det er riktig retning, siden produksjon da koster penger og overløp er gratis, men omfanget kan ikke kontrolleres uten SHOP.
+  I treningsdataene gikk enheter i 37 % av disse timene, trolig pga. tvungen vannføring eller fulle magasin, så den sanne responsen er neppe så kraftig. Testårene har negative priser (ned til -62, A001), så dette er den største kjente robusthetsrisikoen.
+  Prisstøy endrer rekkefølgen på timene, så fallet der er forventet og sier mest om at timingen følger prisrangen.
 
 ## A005 Integrated gradients for UC-Net (E008)
 - Status: analyse (ingen gate), venter på ledig CPU
