@@ -88,6 +88,14 @@ def test_notebooks_are_valid_and_self_contained(files):
                 assert "ucpred" not in cell.source
 
 
+def test_headers_name_the_team_with_its_group_number(files):
+    assert B.KAGGLE_TEAM.startswith("[93] ")
+    for name in ("Short notebook 1.ipynb", "Short notebook 2.ipynb"):
+        header = nbformat.reads(files[name], as_version=4).cells[0].source
+        assert f"**Kaggle team name:** {B.KAGGLE_TEAM}" in header
+        assert all(student_id in header for _, student_id in B.TEAM_MEMBERS)
+
+
 def test_notebook_2_does_not_need_torch(files):
     assert "torch" not in files["Short notebook 2.ipynb"]
     assert "torch" in files["Short notebook 1.ipynb"]

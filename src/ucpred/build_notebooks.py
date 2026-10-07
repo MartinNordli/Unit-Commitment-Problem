@@ -36,6 +36,10 @@ E009_CONFIG = C.PROJECT_ROOT / "experiments" / "configs" / "E009_hydraulic_be_gl
 E008_CONFIG = C.PROJECT_ROOT / "experiments" / "configs" / "E008_ucnet.yaml"
 ENSEMBLE_RESULT = C.RESULTS_DIR / "ensemble__lgbm_ucnet__all__c36d784.json"
 
+# Course rule: names and student IDs of the group, and the Kaggle team name with the group number.
+TEAM_MEMBERS = [("FILL IN full name", "562274")]
+KAGGLE_TEAM = "[93] FILL IN"
+
 # Config values that differ in the notebook: paths are relative to the folder the notebook runs in.
 CONFIG_OVERRIDES = {
     "PROJECT_ROOT": 'Path(".")  # folder with data/, prediction_mapping.csv and sample_submission.csv',
@@ -64,9 +68,9 @@ DISTRIBUTIONS = {"numpy": "numpy", "pandas": "pandas", "yaml": "pyyaml", "lightg
 HEADER = """\
 # {title}
 
-**Team members (full name, student ID):** FILL IN
+**Team members (full name, student ID):** {members}
 
-**Kaggle team name:** FILL IN
+**Kaggle team name:** {team}
 
 {summary}
 
@@ -453,7 +457,9 @@ def build(nb: Notebook) -> tuple[nbformat.NotebookNode, set[str]]:
     if dupes:
         raise ValueError(f"Names defined more than once in the notebook: {dupes}")
 
-    cells = [nbformat.v4.new_markdown_cell(HEADER.format(**vars(nb)).strip())]
+    members = "; ".join(f"{name}, {student_id}" for name, student_id in TEAM_MEMBERS)
+    header = HEADER.format(**vars(nb), members=members, team=KAGGLE_TEAM)
+    cells = [nbformat.v4.new_markdown_cell(header.strip())]
     cells.append(nbformat.v4.new_markdown_cell("## Settings"))
     cells.append(nbformat.v4.new_code_cell(nb.settings.strip()))
     imports: set[str] = set()
