@@ -2,9 +2,10 @@
 
     python -m ucpred.figures [--out reports/figures]
 
-Every number in a figure is read from a ``results/*.json`` file named in ``SOURCES``; nothing is
-recomputed here. The schedule plots of the worst weeks also read the nested ensemble predictions that
-``ucpred.errors`` wrote to ``artifacts/oof/`` and the raw targets and prices. Each figure is written as
+Every model number in a figure is read from a ``results/*.json`` file named in ``SOURCES`` or
+``EXPERIMENTS``; nothing is recomputed here. The schedule plots of the worst weeks also read the nested
+ensemble predictions that ``ucpred.errors`` wrote to ``artifacts/oof/`` and the raw targets and prices,
+and the price regime figure describes the raw data only. Each figure is written as
 PNG (for a notebook report) and PDF (vector, for a PDF report).
 """
 
@@ -31,6 +32,53 @@ SOURCES = {
     "errors": C.RESULTS_DIR / "errors__lgbm_ucnet__57c9687.json",
     "stress": C.RESULTS_DIR / "stress__lgbm_ucnet__3d108b7.json",
     "interpret_nn": C.RESULTS_DIR / "interpret_nn__E008_ucnet__84bb9de.json",
+    "ensemble": C.RESULTS_DIR / "ensemble__lgbm_ucnet__all__c36d784.json",
+}
+# Every model in the experiment ledger: label, outcome, and its result files on the tuning folds and on
+# all 8 folds (None where the experiment stopped before the gate). Single models report the OOF AUC
+# averaged over seeds; ensembles report the nested OOF AUC.
+EXPERIMENTS = [
+    ("E006 Logistic regression", "baseline", "E006_logreg__tuning__269d255", None),
+    ("E006 Random forest", "baseline", "E006_rf__tuning__269d255", None),
+    (
+        "E000 LightGBM reference",
+        "reference",
+        "E000_reference_lgbm__tuning__5eb99ee",
+        "E000_reference_lgbm__all__5eb99ee",
+    ),
+    ("E002 + stage-1 level model", "rejected", "E002_stage1_level__tuning__7345441", None),
+    ("E004 + inflow anomaly, constraints", "rejected", "E004_inflow_constraints__tuning__7a804ee", None),
+    ("E005 + monotone constraints", "rejected", "E005_monotone__tuning__e7fa49f", None),
+    ("E007 XGBoost", "member", "E007_xgboost__tuning__3343333", None),
+    ("E001 + break-even price", "accepted", "E001_be_global__tuning__371f67c", "E001_be_global__all__5e40201"),
+    ("E008 UC-Net (CNN + Transformer)", "member", "E008_ucnet__tuning__9108f90", "E008_ucnet__all__5cdfe98"),
+    ("E003 + hydraulic state", "accepted", "E003_hydraulic__tuning__d2ed9a0", "E003_hydraulic__all__35d8091"),
+    (
+        "E009 + break-even + hydraulic",
+        "accepted",
+        "E009_hydraulic_be_global__tuning__9d854b9",
+        "E009_hydraulic_be_global__all__b31aa8d",
+    ),
+    ("E011 E009 tuned with Optuna", "rejected", "E011_lgbm_tuned__tuning__6d02c7b", "E011_lgbm_tuned__all__6d02c7b"),
+    (
+        "E010 E009 without absolute levels",
+        "rejected",
+        "E010_scale_free__tuning__b005369",
+        "E010_scale_free__all__ee48c45",
+    ),
+    (
+        "E012 Ensemble LightGBM + UC-Net",
+        "accepted",
+        "ensemble__lgbm_ucnet_xgb__tuning__b601953",
+        "ensemble__lgbm_ucnet__all__c36d784",
+    ),
+]
+OUTCOME_STYLE = {
+    "baseline": ("Baseline", "#95a5a6", "o"),
+    "reference": ("Reference", "0.25", "o"),
+    "accepted": ("Accepted", "#1b4f72", "o"),
+    "member": ("Ensemble candidate", "#27ae60", "s"),
+    "rejected": ("Rejected", "#95a5a6", "x"),
 }
 ENSEMBLE_OOF = C.ARTIFACTS_DIR / "oof" / "ensemble__lgbm_ucnet__all.parquet"
 
@@ -369,6 +417,149 @@ def ucnet_sources(ig: dict) -> plt.Figure:
     return fig
 
 
+def price_regime() -> plt.Figure:
+    """Weekly price and water value for every case, and how often the units run, train and test."""
+    from .io import CaseWindowBuilder, load_raw
+
+    raw = load_raw()
+    builder = CaseWindowBuilder(raw)
+    fig, (a1, a2) = plt.subplots(2, 1, figsize=(7.5, 4.2), sharex=True, gridspec_kw={"height_ratios": [2, 1]})
+    lowest = {}
+    for name, cases in (("train", raw.train_cases), ("test", raw.test_cases)):
+        windows = builder.build_all(cases)
+        starts = cases["start"].dt.tz_convert(None)
+        a1.plot(
+            starts,
+            [w.price.mean() for w in windows],
+            color="0.25",
+            lw=0.8,
+            label="Weekly mean price" if name == "train" else None,
+        )
+        a1.plot(
+            starts,
+            [np.median(w.water_value_end) for w in windows],
+            color="#1b4f72",
+            lw=1.2,
+            label="Water value at week end (median over reservoirs)" if name == "train" else None,
+        )
+        lowest[name] = min(w.price.min() for w in windows)
+    test_start = raw.test_cases["start"].min().tz_convert(None)
+    test_end = raw.test_cases["start"].max().tz_convert(None) + pd.Timedelta(days=7)
+    for ax in (a1, a2):
+        ax.axvspan(test_start, test_end, color="0.92", lw=0)
+        ax.grid(alpha=0.3)
+    a1.text(test_start + pd.Timedelta(days=20), a1.get_ylim()[1] * 0.92, "Test (2023-24)", fontsize=8, va="top")
+    a1.set_ylabel("EUR/MWh")
+    a1.legend(loc="upper left", fontsize=7.5)
+    a1.set_title(
+        f"Price regimes: lowest hourly price {lowest['train']:.0f} EUR/MWh in training, {lowest['test']:.0f} in test"
+    )
+    train_starts = raw.train_cases["start"].dt.tz_convert(None)
+    share_on = pd.Series(raw.targets.mean(axis=(1, 2)), index=train_starts)
+    a2.plot(share_on.index, share_on, color="#1b4f72", lw=0.5, alpha=0.3, label="Each case")
+    a2.plot(share_on.index, share_on.rolling(28, center=True).mean(), color="#1b4f72", lw=1.4, label="28-day mean")
+    a2.legend(loc="lower right", fontsize=7)
+    a2.text(test_start + pd.Timedelta(days=20), 0.85, "labels hidden", fontsize=8, va="center", color="0.4")
+    a2.set_ylim(0, 1)
+    a2.set_ylabel("Share of unit-\nhours on")
+    return fig
+
+
+def experiments() -> plt.Figure:
+    """Every model in the ledger on the tuning folds and, where it reached the gate, on all 8 folds."""
+    res = {
+        f: json.loads((C.RESULTS_DIR / f"{f}.json").read_text())
+        for *_, tuning, full in EXPERIMENTS
+        for f in (tuning, full)
+        if f is not None
+    }
+
+    def auc(f: str) -> float:
+        return res[f]["nested_oof_auc"] if "nested_oof_auc" in res[f] else res[f]["oof_auc"]
+
+    rows = sorted(EXPERIMENTS, key=lambda e: auc(e[2]))
+    fig, axes = plt.subplots(1, 2, figsize=(7.5, 4.6), sharey=True, gridspec_kw={"width_ratios": [1.3, 1]})
+    y = np.arange(len(rows))
+    for ax, col, title in ((axes[0], 2, "3 tuning folds (2018, 2020, 2022)"), (axes[1], 3, "All 8 folds (2015-2022)")):
+        for i, row in enumerate(rows):
+            f = row[col]
+            if f is None:
+                continue
+            _, color, marker = OUTCOME_STYLE[row[1]]
+            ax.plot(auc(f), i, marker=marker, ms=6, color=color, mew=1.6, ls="none")
+            ax.annotate(
+                f"{auc(f):.4f}",
+                (auc(f), i),
+                xytext=(6, 0),
+                textcoords="offset points",
+                va="center",
+                fontsize=6.5,
+                color="0.3",
+            )
+        ax.set_title(title, fontsize=9)
+        ax.set_xlabel("Out-of-fold micro ROC AUC")
+        ax.grid(axis="x", alpha=0.3)
+        ax.margins(x=0.12)
+    axes[0].set_yticks(y, [r[0] for r in rows], fontsize=7.5)
+    handles = [
+        plt.Line2D([], [], marker=m, color=c, ls="none", ms=6, mew=1.6, label=label)
+        for label, c, m in OUTCOME_STYLE.values()
+    ]
+    axes[1].legend(handles=handles, loc="lower right", fontsize=7)
+    fig.suptitle("Every model in the experiment ledger (ensembles: nested AUC)", y=1.0)
+    fig.text(
+        0.01,
+        -0.01,
+        "The tuning-fold ensemble also held XGBoost (E007) at weight 0-0.05; the final ensemble dropped it.",
+        fontsize=7,
+        color="0.4",
+    )
+    fig.tight_layout()
+    return fig
+
+
+def ensemble_by_year(r: dict) -> plt.Figure:
+    """Nested ensemble AUC per validation year against its two members (seed-averaged OOF)."""
+    years = sorted(r["nested_per_fold"])
+    series = {k: [r["member_auc_per_fold"][k][y] for y in years] for k in r["members"]}
+    series["ensemble"] = [r["nested_per_fold"][y]["auc"] for y in years]
+    markers = {"ensemble": "o", "E009_hydraulic_be_global": "s", "E008_ucnet": "D"}
+    fig, ax = plt.subplots(figsize=(6.5, 3.4))
+    x = np.arange(len(years))
+    label_y = {k: v[-1] for k, v in series.items()}
+    for low, high in zip(sorted(label_y, key=label_y.get), sorted(label_y, key=label_y.get)[1:], strict=False):
+        label_y[high] = max(label_y[high], label_y[low] + 0.0022)
+    for k, v in series.items():
+        ax.plot(
+            x,
+            v,
+            marker=markers[k],
+            ms=4,
+            lw=1.6 if k == "ensemble" else 1.2,
+            color=MODEL_COLORS[k],
+            label=MODEL_LABELS[k],
+        )
+        ax.annotate(
+            MODEL_LABELS[k],
+            (x[-1], v[-1]),
+            xytext=(x[-1] + 0.2, label_y[k]),
+            textcoords="data",
+            va="center",
+            fontsize=7.5,
+            color="0.25",
+        )
+    weights = ", ".join(
+        f"{MODEL_LABELS[k].split(' (')[0]} {w:.2f}" for k, w in zip(r["members"], r["weights_all_folds"], strict=True)
+    )
+    ax.set_xticks(x, years)
+    ax.set_xlim(-0.3, len(years) + 1.2)
+    ax.set_ylabel("Micro ROC AUC")
+    ax.set_title(f"Ensemble against its members per validation year (logit weights {weights})")
+    ax.legend(loc="lower left", fontsize=7.5)
+    ax.grid(alpha=0.3)
+    return fig
+
+
 FIGURES: dict[str, tuple[tuple[str, ...], Callable[..., plt.Figure]]] = {
     "learning_curves": ("interpret", learning_curves),
     "group_importance": ("interpret", group_importance),
@@ -382,6 +573,9 @@ FIGURES: dict[str, tuple[tuple[str, ...], Callable[..., plt.Figure]]] = {
     "stress": ("stress", stress),
     "model_groups": (("interpret", "interpret_nn"), model_groups),
     "ucnet_sources": ("interpret_nn", ucnet_sources),
+    "price_regime": ((), price_regime),
+    "experiments": ((), experiments),
+    "ensemble_by_year": ("ensemble", ensemble_by_year),
 }
 
 
