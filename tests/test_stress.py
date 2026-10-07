@@ -42,3 +42,25 @@ def test_every_perturbation_keeps_the_window_shape(raw, builder):
     for fn in PERTURBATIONS.values():
         p = fn(w, np.random.default_rng(0))
         assert p.price.shape == w.price.shape and p.run_no == w.run_no and p.start == w.start
+
+
+def test_perturbed_summary_uses_only_validation_cases():
+    from ucpred import config as C
+    from ucpred.cv import Fold
+    from ucpred.stress import perturbed_summary
+
+    rng = np.random.default_rng(0)
+    n = 6
+    run_nos = np.arange(10, 10 + n)
+    y = (rng.uniform(size=(n, C.N_UNITS, C.N_HOURS)) < 0.4).astype(np.float32)
+    base = np.full(y.shape, np.nan, dtype=np.float32)
+    base[:4] = rng.uniform(size=(4, C.N_UNITS, C.N_HOURS))
+    pert = base.copy()
+    pert[:4] = np.clip(base[:4] + 0.1, 0, 1)
+    folds = [Fold("a", run_nos[2:], run_nos[:2]), Fold("b", run_nos[:2], run_nos[2:4])]
+    mask = np.zeros((n, C.N_HOURS), dtype=bool)
+    mask[:, :5] = True
+    out = perturbed_summary(run_nos, y, base, pert, folds, {r: i for i, r in enumerate(run_nos)}, mask)
+    assert np.isfinite(out["auc"]) and set(out["auc_per_fold"]) == {"a", "b"}
+    assert out["mean_prob_in_perturbed_hours"]["after"] > out["mean_prob_in_perturbed_hours"]["before"]
+    assert 0 < out["mean_abs_prob_change"] <= 0.1 + 1e-6

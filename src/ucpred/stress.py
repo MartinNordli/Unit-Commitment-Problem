@@ -84,17 +84,21 @@ def load_config(exp_id: str) -> dict:
 
 
 def perturbed_summary(run_nos, y, base: np.ndarray, pert: np.ndarray, folds, row_of, mask) -> dict:
-    """AUC overall and per fold, its change, and how much the probabilities moved."""
+    """AUC over the validation cases of all folds and per fold, and how much the probabilities moved."""
+    val = {f.name: np.array([row_of[r] for r in f.val_run_nos]) for f in folds}
+    rows = np.unique(np.concatenate(list(val.values())))
+    run_nos, y, base, pert = run_nos[rows], y[rows], base[rows], pert[rows]
     out = {
         "auc": kaggle_auc(run_nos, y, pert),
         "auc_per_fold": {},
         "mean_abs_prob_change": float(np.abs(pert - base).mean()),
     }
-    for f in folds:
-        va = np.array([row_of[r] for r in f.val_run_nos])
-        out["auc_per_fold"][f.name] = kaggle_auc(run_nos[va], y[va], pert[va])
+    pos = {r: i for i, r in enumerate(rows)}
+    for name, va in val.items():
+        va = np.array([pos[i] for i in va])
+        out["auc_per_fold"][name] = kaggle_auc(run_nos[va], y[va], pert[va])
     if mask is not None:
-        m = np.broadcast_to(mask[:, None, :], base.shape)
+        m = np.broadcast_to(mask[rows][:, None, :], base.shape)
         out["mean_prob_in_perturbed_hours"] = {"before": float(base[m].mean()), "after": float(pert[m].mean())}
     return out
 
@@ -161,7 +165,7 @@ def main() -> None:
 
     if ens is not None:
         for k in keys:
-            p = np.empty(shape, dtype=np.float32)
+            p = np.full(shape, np.nan, dtype=np.float32)
             for f in folds:
                 va = np.array([row_of[r] for r in f.val_run_nos])
                 w = np.asarray(ens["nested_per_fold"][f.name]["weights"])
