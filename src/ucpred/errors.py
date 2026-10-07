@@ -93,9 +93,15 @@ def auc_by(run_nos: np.ndarray, y: np.ndarray, p: np.ndarray, labels: np.ndarray
     return {str(v): kaggle_auc(run_nos[labels == v], y[labels == v], p[labels == v]) for v in np.unique(labels)}
 
 
-def worst_cases(run_nos, y, p, starts, week_price, preds: dict, n: int = N_WORST) -> list[dict]:
-    """Cases with the lowest ensemble AUC, with the units whose predictions miss the most."""
-    case_auc = np.array([kaggle_auc(run_nos[i : i + 1], y[i : i + 1], p[i : i + 1]) for i in range(len(run_nos))])
+def worst_cases(run_nos, y, p, starts, week_price, preds: dict, n: int = N_WORST) -> dict:
+    """Cases with the lowest ensemble AUC, with the units whose predictions miss the most.
+
+    A case where every unit is on (or off) all week has no AUC and is only counted.
+    """
+    mixed = np.array([0 < y[i].sum() < y[i].size for i in range(len(run_nos))])
+    case_auc = np.full(len(run_nos), np.inf)
+    for i in np.flatnonzero(mixed):
+        case_auc[i] = kaggle_auc(run_nos[i : i + 1], y[i : i + 1], p[i : i + 1])
     out = []
     for i in np.argsort(case_auc)[:n]:
         miss = np.abs(p[i] - y[i]).mean(axis=1)
@@ -110,7 +116,7 @@ def worst_cases(run_nos, y, p, starts, week_price, preds: dict, n: int = N_WORST
                 "worst_units": {C.UNITS[u]: float(miss[u]) for u in np.argsort(-miss)[:3]},
             }
         )
-    return out
+    return {"n_single_class_cases": int((~mixed).sum()), "cases": out}
 
 
 def main() -> None:
