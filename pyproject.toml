@@ -52,3 +52,4 @@ select = ["E", "F", "I", "UP", "B"]
 "src/ucpred/run_cv.py" = ["E501", "UP017"]
 # torch is imported after the OpenMP runtime check.
 "src/ucpred/models/ucnet.py" = ["E402"]
+"src/ucpred/interpret_nn.py" = ["E402"]
