@@ -37,7 +37,7 @@ Eksperimentlogg: `experiments/ledger.md`.
 
 ## Gjeldende beste konfigurasjon
 - Prediktor: nøstet logit-ensemble E012 av E009 (vekt 0.55) og E008 UC-Net (0.45), `results/ensemble__lgbm_ucnet__all__c36d784.json`.
-  Nøstet OOF `all` 0.97847, bedre enn begge medlemmene i alle 8 år. Innsendingsfil `ensemble__lgbm_ucnet__824716d.csv`.
+  Nøstet OOF `all` 0.97847, bedre enn begge medlemmene i alle 8 år. Innsendingsfil `short_notebook_1__c8c14e7.csv` fra notebook 1, offentlig LB 0.98506.
 - E009 (`experiments/configs/E009_hydraulic_be_global.yaml`): E000-modellen på grunnstamme + hydraulisk tilstand + global break-even.
   OOF `all` 0.96295 (seed-ensemble 0.96365), `tuning` 0.95759. Referanse for nye trekkhypoteser. E000 (`all` 0.95415) er modellreferansen med frosne hyperparametre.
 
@@ -60,7 +60,7 @@ Eksperimentlogg: `experiments/ledger.md`.
 - macOS: to OpenMP-runtimer i én prosess (torch sin og Homebrews for LightGBM/XGBoost) gir vranglås eller segfault. Én felles runtime via `DYLD_LIBRARY_PATH` i `.env` løser det; `DYLD_*` fjernes når prosessen startes gjennom SIP-beskyttede programmer i `/usr/bin` (f.eks. `env`, `perl`).
 
 ## Status og neste steg (oppdateres ved hver pause)
-- Sist oppdatert: 2026-10-06. Gren: `main`.
+- Sist oppdatert: 2026-10-07. Gren: `main`.
 - Ferdig: fase 0-3, trekkhypotesene E001-E005 og E009, baselines (E006) og XGBoost (E007). Se `experiments/ledger.md`.
 - Ferdig: E008 UC-Net (tuning 0.95272, under E009 alene, men sterk på Tokke G2-G4 der GBDT er svakest; ensemblekandidat).
 - Forkastet: E010 skalafrie trekk (feilet gate 4/8; mennesket valgte å beholde E009).
@@ -70,6 +70,6 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Åpent spørsmål til mennesket: volumendringen passer best med tilsiget 1-1,5 døgn senere. Er `volume[start]` startvolumet SHOP fikk?
 - Deretter, i rekkefølge:
   1. Første Kaggle-fil (E009) er lastet opp: offentlig LB 0.97252 mot CV 0.96295. Toppen ligger rundt 0.99, men målet er robusthet, ikke LB-jakt (`submissions/log.md`).
-  2. `short_notebook_1__c8c14e7.csv` (ensemblet, fra notebook 1) venter på opplasting av mennesket. Navn, student-ID og lagnavn mangler i notebook-headerne.
+  2. `short_notebook_1__c8c14e7.csv` (ensemblet, fra notebook 1) er lastet opp: offentlig LB 0.98506 mot nøstet CV 0.97847. Gruppe 93, student-ID 562274; fullt navn og resten av lagnavnet mangler i `TEAM_MEMBERS` og `KAGGLE_TEAM` i `build_notebooks.py`.
   3. Fase 5-6 er i praksis ferdige; XGBoost-tuning droppes (vekt 0-0.05 i ensemblet).
   4. Fase 7 og 9: robusthet og tolkning, figurer og tabeller til rapporten.

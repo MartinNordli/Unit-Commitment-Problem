@@ -261,5 +261,6 @@ Tall hentes uendret fra `results/*.json`.
 - Verifisering: to kjøringer med `jupyter nbconvert --execute` i en ren mappe med bare notebookene, `requirements.txt` og rådataene (`data/`, `prediction_mapping.csv`, `sample_submission.csv`), 4 tråder, Apple M4.
   - Notebook 2: 168-173 s, maks 2.9 GB. Utfilen er byte-identisk med `E009_hydraulic_be_global__6ff0c66.csv` (offentlig LB 0.97252) i begge kjøringene.
   - Notebook 1: 1119 s på strøm (3778 s den andre gangen på batteri), maks 3.1 GB. Utfilen er byte-identisk mellom kjøringene; mot `ensemble__lgbm_ucnet__824716d.csv` er største avvik 1.9e-6 (blandingen der gikk via CSV-avrundede E009-sannsynligheter), rangkorrelasjon 0.999999999999.
-- Gjenstår: navn, student-ID og Kaggle-lagnavn i headeren (mennesket).
+- Offentlig LB for notebook 1 (`short_notebook_1__c8c14e7.csv`): 0.98506 mot nøstet CV 0.97847; E009 alene har 0.97252 mot 0.96295. Ensemblet løfter altså LB med 0.0125 og CV med 0.0155, så gevinsten holder på nye år.
+- Headeren har student-ID 562274 og gruppenummer 93 (2026-10-07). Gjenstår: fullt navn og resten av Kaggle-lagnavnet (mennesket).
 
