@@ -52,9 +52,19 @@ def test_worst_cases_rank_by_error_and_by_auc_on_balanced_weeks():
     p = np.clip(y + rng.normal(0, 0.2, size=y.shape), 0, 1).astype(np.float32)
     p[1] = 1.0 - y[1]  # completely wrong week
     p[2, 0, :3] = 0.0
-    starts = pd.Series(pd.date_range("2020-01-01", periods=6, freq="D", tz="UTC"))
+    starts = pd.Series(pd.date_range("2020-01-01", periods=6, freq="30D", tz="UTC"))
     out = worst_cases(np.arange(6), y, p, starts, np.arange(6.0), {"m": p}, n=3)
     assert out["by_error"][0]["run_no"] == 1 and out["by_error"][0]["mean_abs_error"] == 1.0
     assert out["by_auc"][0]["run_no"] == 1 and out["by_auc"][0]["auc"] == 0.0
     assert 2 not in [c["run_no"] for c in out["by_auc"]] and out["n_cases_ranked_by_auc"] == 5
     assert len(out["by_error"][0]["worst_units"]) == 3
+
+
+def test_distinct_episodes_keeps_one_week_per_episode():
+    import pandas as pd
+
+    from ucpred.errors import distinct_episodes
+
+    starts = pd.Series(pd.to_datetime(["2020-07-01", "2020-07-02", "2020-09-01", "2020-07-20", "2021-01-01"]))
+    assert distinct_episodes([0, 1, 3, 2, 4], starts, n=3, gap_days=28) == [0, 2, 4]
+    assert distinct_episodes([0, 1, 3, 2, 4], starts, n=2, gap_days=28) == [0, 2]

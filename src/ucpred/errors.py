@@ -34,6 +34,7 @@ import time
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 from . import config as C
 from .cv import load_folds
@@ -43,6 +44,7 @@ from .metrics import diagnostics, kaggle_auc, to_submission_frame
 
 N_WORST = 15
 MIN_MINORITY = 0.05
+EPISODE_GAP_DAYS = 28
 N_CAL_BINS = 10
 
 
@@ -103,8 +105,22 @@ def case_auc(run_no, y: np.ndarray, p: np.ndarray) -> float | None:
     return kaggle_auc(np.array([run_no]), y[None], p[None])
 
 
+def distinct_episodes(order, starts: pd.Series, n: int, gap_days: int = EPISODE_GAP_DAYS) -> list[int]:
+    """The first ``n`` cases of ``order`` whose starts are at least ``gap_days`` from every case already taken.
+
+    Neighbouring weeks overlap six of seven days, so without this one episode fills the whole list.
+    """
+    taken: list[int] = []
+    for i in order:
+        if all(abs((starts[i] - starts[j]).days) >= gap_days for j in taken):
+            taken.append(int(i))
+            if len(taken) == n:
+                break
+    return taken
+
+
 def worst_cases(run_nos, y, p, starts, week_price, preds: dict, n: int = N_WORST) -> dict:
-    """The weeks the ensemble gets most wrong, by two criteria.
+    """The weeks the ensemble gets most wrong, by two criteria, one week per episode.
 
     ``by_error`` ranks weeks by the mean absolute error of the probabilities (the expected share of
     wrong hours). ``by_auc`` ranks weeks by AUC, but only weeks where the rarer label covers at least
@@ -131,9 +147,10 @@ def worst_cases(run_nos, y, p, starts, week_price, preds: dict, n: int = N_WORST
         }
 
     return {
-        "by_error": [record(int(i)) for i in np.argsort(-error, kind="stable")[:n]],
-        "by_auc": [record(i) for i in sorted(auc, key=auc.get)[:n]],
+        "by_error": [record(i) for i in distinct_episodes(np.argsort(-error, kind="stable"), starts, n)],
+        "by_auc": [record(i) for i in distinct_episodes(sorted(auc, key=auc.get), starts, n)],
         "min_minority_share": MIN_MINORITY,
+        "episode_gap_days": EPISODE_GAP_DAYS,
         "n_cases_ranked_by_auc": len(eligible),
     }
 
