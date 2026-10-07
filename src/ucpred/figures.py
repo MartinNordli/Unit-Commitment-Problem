@@ -30,6 +30,7 @@ SOURCES = {
     "interpret": C.RESULTS_DIR / "interpret__E009_hydraulic_be_global__f6ad7c7.json",
     "errors": C.RESULTS_DIR / "errors__lgbm_ucnet__57c9687.json",
     "stress": C.RESULTS_DIR / "stress__lgbm_ucnet__3d108b7.json",
+    "interpret_nn": C.RESULTS_DIR / "interpret_nn__E008_ucnet__84bb9de.json",
 }
 ENSEMBLE_OOF = C.ARTIFACTS_DIR / "oof" / "ensemble__lgbm_ucnet__all.parquet"
 
@@ -306,7 +307,69 @@ def stress(r: dict) -> plt.Figure:
     return fig
 
 
-FIGURES: dict[str, tuple[str, Callable[[dict], plt.Figure]]] = {
+def model_groups(shap: dict, ig: dict) -> plt.Figure:
+    """Share of each feature group in the attributions of both models (unit identity left out)."""
+    lgbm = {g: v for g, v in shap["shap"]["group_mean_abs"].items() if g != "unit"}
+    ucnet = {g: v for g, v in ig["group_mean_abs"].items() if g != "unit"}
+    groups = sorted(lgbm, key=lambda g: lgbm[g] / sum(lgbm.values()) + ucnet[g] / sum(ucnet.values()))
+    y = np.arange(len(groups))
+    fig, ax = plt.subplots(figsize=(6.5, 3.4))
+    h = 0.38
+    ax.barh(
+        y + h / 2,
+        [lgbm[g] / sum(lgbm.values()) for g in groups],
+        h,
+        color=MODEL_COLORS["E009_hydraulic_be_global"],
+        label="LightGBM (E009): TreeSHAP, every hour",
+    )
+    ax.barh(
+        y - h / 2,
+        [ucnet[g] / sum(ucnet.values()) for g in groups],
+        h,
+        color=MODEL_COLORS["E008_ucnet"],
+        label="UC-Net (E008): integrated gradients, weekly level",
+    )
+    ax.set_yticks(y, [GROUP_LABELS[g] for g in groups])
+    ax.set_xlabel("Share of total attribution (unit identity excluded)")
+    ax.set_title("What the two models use, by feature group")
+    ax.legend(fontsize=7.5, loc="lower right")
+    ax.grid(axis="x", alpha=0.3)
+    return fig
+
+
+def ucnet_sources(ig: dict) -> plt.Figure:
+    """Which plants' inputs set each unit's weekly level in UC-Net, as row shares."""
+    m = ig["source_plant_matrix"]
+    cols = list(next(iter(m.values())))
+    a = np.array([[m[u][c] for c in cols] for u in C.UNITS])
+    a = a / a.sum(axis=1, keepdims=True)
+    fig, ax = plt.subplots(figsize=(6.8, 4.6))
+    im = ax.imshow(a, cmap="Greens", vmin=0, aspect="auto")
+    ax.set_xticks(
+        range(len(cols)), ["Shared\n(price, calendar)" if c == "shared" else c for c in cols], rotation=35, ha="right"
+    )
+    ax.set_yticks(range(len(C.UNITS)), [u.replace("_", " ") for u in C.UNITS])
+    for i in range(a.shape[0]):
+        for j in range(a.shape[1]):
+            ax.text(
+                j,
+                i,
+                f"{a[i, j]:.2f}",
+                ha="center",
+                va="center",
+                fontsize=6.5,
+                color="white" if a[i, j] > 0.6 * a.max() else "black",
+            )
+            if C.UNIT_PLANT[C.UNITS[i]] == cols[j]:
+                ax.add_patch(plt.Rectangle((j - 0.5, i - 0.5), 1, 1, fill=False, ec="0.2", lw=1.0))
+    fig.colorbar(im, ax=ax, label="Share of the unit's attribution", shrink=0.8)
+    ax.set_xlabel("Plant whose inputs are read (box: the unit's own plant)")
+    ax.set_title("UC-Net (E008): whose inputs set each unit's weekly level")
+    ax.spines[:].set_visible(False)
+    return fig
+
+
+FIGURES: dict[str, tuple[tuple[str, ...], Callable[..., plt.Figure]]] = {
     "learning_curves": ("interpret", learning_curves),
     "group_importance": ("interpret", group_importance),
     "shap_dependence": ("interpret", shap_dependence),
@@ -317,6 +380,8 @@ FIGURES: dict[str, tuple[str, Callable[[dict], plt.Figure]]] = {
     "auc_by_price_and_month": ("errors", auc_by_price_and_month),
     "worst_weeks": ("errors", worst_weeks),
     "stress": ("stress", stress),
+    "model_groups": (("interpret", "interpret_nn"), model_groups),
+    "ucnet_sources": ("interpret_nn", ucnet_sources),
 }
 
 
@@ -328,9 +393,11 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     cache: dict[str, dict] = {}
     for name in args.only or FIGURES:
-        source, fn = FIGURES[name]
-        cache.setdefault(source, load(source))
-        fig = fn(cache[source])
+        sources, fn = FIGURES[name]
+        sources = (sources,) if isinstance(sources, str) else sources
+        for s in sources:
+            cache.setdefault(s, load(s))
+        fig = fn(*(cache[s] for s in sources))
         for ext in ("png", "pdf"):
             fig.savefig(args.out / f"{name}.{ext}", metadata={"CreationDate": None} if ext == "pdf" else None)
         plt.close(fig)
