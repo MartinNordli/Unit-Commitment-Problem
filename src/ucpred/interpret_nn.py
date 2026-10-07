@@ -6,11 +6,13 @@ For every fold of the ``all`` view the config's model is trained exactly as run_
 ``--cases`` validation cases are explained. The explained output is each unit's weekly mean logit, so
 the attributions say what sets the unit's weekly level, and also which other units' inputs it reads.
 
-Inputs are the standardised tensors the network sees. The baseline is the all-zero input, which is the
-training-fold mean of every channel, so a feature that is the same in every case (unit identity, unit
-capacity) gets no attribution by construction. Gradients are averaged over ``--steps`` midpoints of the
-straight path from the baseline, and the completeness error (attributions summed against the change in
-output) is reported.
+Inputs are the standardised tensors the network sees. The baseline is the average training case: the
+training-fold mean of every static channel and of every sequence channel at each hour of the week. A
+feature that is the same in every case (unit identity, unit capacity) therefore gets no attribution.
+The baseline is not simply zero, because the standardiser maps a constant column to a constant of
+about 1 when float32 rounding leaves it a tiny spread. Gradients are averaged over ``--steps`` midpoints
+of the straight path from the baseline, and the completeness error (attributions summed against the
+change in output) is reported.
 
 Attributions of a channel are summed over the hours first, so a feature's total effect on the weekly
 level keeps its sign; the mean absolute value over cases is then reported per feature, feature group
@@ -58,18 +60,23 @@ def channel_sources(f: CaseFeatures) -> tuple[list[tuple[str, str]], list[tuple[
     return seq, static
 
 
-def integrated_gradients(net, seq: torch.Tensor, static: torch.Tensor, steps: int) -> tuple[np.ndarray, ...]:
+def integrated_gradients(
+    net, seq: torch.Tensor, static: torch.Tensor, base_seq: torch.Tensor, base_static: torch.Tensor, steps: int
+) -> tuple[np.ndarray, ...]:
     """Attributions of every unit's weekly mean logit to the sequence and static inputs.
 
-    Returns seq attributions (n, 14, 168, C_seq), static attributions (n, 14, C_static), and the
-    output change F(x) - F(0) as (n, 14).
+    ``base_seq`` (168, C_seq) and ``base_static`` (C_static,) are the baseline input. Returns seq
+    attributions (n, 14, 168, C_seq), static attributions (n, 14, C_static), and the output change
+    F(x) - F(baseline) as (n, 14).
     """
+    base_seq = base_seq.expand_as(seq)
+    base_static = base_static.expand_as(static)
     n, n_units = len(seq), C.N_UNITS
     grad_seq = torch.zeros((n, n_units, *seq.shape[1:]), dtype=torch.float64)
     grad_static = torch.zeros((n, n_units, static.shape[1]), dtype=torch.float64)
     for alpha in (np.arange(steps) + 0.5) / steps:
-        xs = (alpha * seq).requires_grad_(True)
-        xt = (alpha * static).requires_grad_(True)
+        xs = (base_seq + alpha * (seq - base_seq)).requires_grad_(True)
+        xt = (base_static + alpha * (static - base_static)).requires_grad_(True)
         logits, _ = net(xs, xt)
         out = logits.mean(dim=-1)  # (n, 14)
         for u in range(n_units):
@@ -77,9 +84,9 @@ def integrated_gradients(net, seq: torch.Tensor, static: torch.Tensor, steps: in
             grad_seq[:, u] += gs.double()
             grad_static[:, u] += gt.double()
     with torch.no_grad():
-        delta = net(seq, static)[0].mean(dim=-1) - net(torch.zeros_like(seq), torch.zeros_like(static))[0].mean(dim=-1)
-    attr_seq = (seq[:, None].double() * grad_seq / steps).numpy()
-    attr_static = (static[:, None].double() * grad_static / steps).numpy()
+        delta = net(seq, static)[0].mean(dim=-1) - net(base_seq, base_static)[0].mean(dim=-1)
+    attr_seq = ((seq - base_seq)[:, None].double() * grad_seq / steps).numpy()
+    attr_static = ((static - base_static)[:, None].double() * grad_static / steps).numpy()
     return attr_seq, attr_static, delta.double().numpy()
 
 
@@ -170,8 +177,11 @@ def main() -> None:
         va = np.array([row_of[r] for r in fold.val_run_nos])
         model = build_model(cfg["model"], n_threads).fit(data.subset(tr), args.seed)
         pick = np.sort(rng.choice(va, size=min(args.cases, len(va)), replace=False))
+        train_seq, train_static = model._tensors(data.subset(tr))
         seq, static = model._tensors(data.subset(pick))
-        attr_seq, attr_static, delta = integrated_gradients(model.net, seq, static, args.steps)
+        attr_seq, attr_static, delta = integrated_gradients(
+            model.net, seq, static, train_seq.mean(dim=0), train_static.mean(dim=0), args.steps
+        )
         t = channel_totals(attr_seq, attr_static)
         err = np.abs(t.sum(axis=-1) - delta)
         completeness[fold.name] = {
