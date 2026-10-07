@@ -22,6 +22,9 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Evaluering (eneste lovlige vei): `uv run --env-file .env python -m ucpred.run_cv --config experiments/configs/<exp_id>.yaml --folds {tuning|all|forward} --seeds 0,1,2`
 - Testprediksjon for Kaggle (trening på alle data, snitt over seeds): `uv run --env-file .env python -m ucpred.submit --config experiments/configs/<exp_id>.yaml --seeds 0,1,2`. Skriver `artifacts/submissions/<exp_id>__<commit>.csv`, som føres i `submissions/log.md`. Testsannsynlighetene lagres også i `artifacts/test_preds/`, og `--ensemble results/ensemble__<navn>__all__<commit>.json` blander dem med ensemblets vekter. Bare mennesket laster opp.
 - Korte notebooks: `uv run --env-file .env python -m ucpred.build_notebooks` skriver `notebooks/short/` fra pakkekildene (`--check` feiler hvis de er utdaterte). Rediger aldri notebookene for hånd.
+- Analyser (fase 7), skriver `results/<analyse>__<navn>__<commit>.json` og nekter å kjøre med ucommittede endringer:
+  `python -m ucpred.interpret --config <lgbm-config>` (læringskurver, permutasjon, TreeSHAP), `python -m ucpred.interpret_nn --config <ucnet-config>` (integrated gradients), `python -m ucpred.errors --ensemble <ensemble-json>` (feilanalyse), `python -m ucpred.stress --ensemble <ensemble-json>` (stresstester).
+- Figurer til rapporten: `uv run --env-file .env python -m ucpred.figures` skriver `reports/figures/` (PNG og PDF) fra resultatfilene i `SOURCES`.
 - Folder regenereres (bare mennesket, ved harness-endring): `uv run --env-file .env python -m ucpred.cv --write`
 - Harness-lås oppdateres (bare mennesket): `uv run --env-file .env python -m ucpred.harness_lock --write`
 
@@ -57,6 +60,9 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Optuna på tuning-foldene (T001) ga gevinst bare på de foldene som valgte parametrene; E000-parametrene ligger nær et flatt optimum. Les alltid de fem rene foldene separat.
 - Gate-commiter forsvinner ved rebase; taggene `result-<hash>` holder dem tilgjengelige.
 - 6/8-regelen i gate holdes også når samlet OOF øker og dårligste fold løftes (E010); små gevinster er ikke grunn til unntak.
+- Ukenivået er flaskehalsen: feil i hvor mange timer en enhet går i uka gir om lag fem ganger så mye feil som hvilke timer (A003). De verste ukene er flomuker med nesten gratis strøm (sommeren 2020).
+- Ensemblet tåler skalering av pris og vannverdi (×4 koster 0.0015), men negative priser i de billigste timene slår modellene nesten av der; det er den største kjente risikoen for 2023-24 (A004).
+- Micro-AUC består nesten bare av sammenligninger mellom timer i ulike (case, enhet)-par, så rangering etter nivå først skjuler timing; bruk harde timeplaner for å skille antall og timing (A003).
 - macOS: to OpenMP-runtimer i én prosess (torch sin og Homebrews for LightGBM/XGBoost) gir vranglås eller segfault. Én felles runtime via `DYLD_LIBRARY_PATH` i `.env` løser det; `DYLD_*` fjernes når prosessen startes gjennom SIP-beskyttede programmer i `/usr/bin` (f.eks. `env`, `perl`).
 
 ## Status og neste steg (oppdateres ved hver pause)
@@ -66,10 +72,12 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Forkastet: E010 skalafrie trekk (feilet gate 4/8; mennesket valgte å beholde E009).
 - Ferdig: E012 ensemble E009 + E008 (nøstet `all` 0.97847, 8/8 folder).
 - Ferdig: fase 8, de korte notebookene (N001). Notebook 1 = ensemblet, notebook 2 = E009; begge deterministiske og verifisert fra rådata i ren mappe.
+- Ferdig: fase 7, robusthet og tolkning (A002 TreeSHAP og læringskurver for E009, A003 feilanalyse, A004 stresstester, A005 integrated gradients for UC-Net).
 - Forkastet: T001 Optuna-tuning (E011): gate 6/8 formelt, men ingen gevinst på de fem rene foldene. Mennesket valgte å beholde E009.
 - Åpent spørsmål til mennesket: volumendringen passer best med tilsiget 1-1,5 døgn senere. Er `volume[start]` startvolumet SHOP fikk?
 - Deretter, i rekkefølge:
   1. Første Kaggle-fil (E009) er lastet opp: offentlig LB 0.97252 mot CV 0.96295. Toppen ligger rundt 0.99, men målet er robusthet, ikke LB-jakt (`submissions/log.md`).
   2. `short_notebook_1__c8c14e7.csv` (ensemblet, fra notebook 1) er lastet opp: offentlig LB 0.98506 mot nøstet CV 0.97847. Gruppe 93, ett medlem; navn, student-ID og lagnavn står i `TEAM_MEMBERS` og `KAGGLE_TEAM` i `build_notebooks.py`.
   3. Fase 5-6 er i praksis ferdige; XGBoost-tuning droppes (vekt 0-0.05 i ensemblet).
-  4. Fase 7 og 9: robusthet og tolkning, figurer og tabeller til rapporten.
+  4. Fase 7 er ferdig (A002-A005 i ledger, 12 figurer i `reports/figures/`).
+  5. Fase 9: rapporten. Mennesket skriver; agentene lager flere figurer og tabeller ved behov (EDA, modelloversikt, ensemble).
