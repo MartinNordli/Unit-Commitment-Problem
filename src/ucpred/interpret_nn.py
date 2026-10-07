@@ -16,7 +16,10 @@ change in output) is reported.
 
 Attributions of a channel are summed over the hours first, so a feature's total effect on the weekly
 level keeps its sign; the mean absolute value over cases is then reported per feature, feature group
-(as in ``ucpred.interpret``) and target unit, and as a target-by-source unit matrix.
+(as in ``ucpred.interpret``) and target unit, and as target-by-source matrices over units and over
+plants. Units of one plant share most input values (water values, break-even, hydraulic state), so the
+network can read any of their copies and the split between them is arbitrary; the plant matrix, which
+sums a plant's channels before the absolute value, is the one to interpret.
 
 Writes ``results/interpret_nn__<exp_id>__<commit>.json``. Refuses to run with uncommitted changes.
 """
@@ -110,6 +113,9 @@ def summarise(totals: np.ndarray, sources: list[tuple[str, str]]) -> dict:
     by_feature = {n: [j for j, (_, m) in enumerate(sources) if m == n] for n in names}
     by_group = {g: [j for j, (_, m) in enumerate(sources) if group_of(m) == g] for g in groups}
     by_source = {s: [j for j, (t, _) in enumerate(sources) if t == s] for s in src_units}
+    by_source_plant = {SHARED: by_source[SHARED]} | {
+        pl: [j for j, (t, _) in enumerate(sources) if t != SHARED and C.UNIT_PLANT[t] == pl] for pl in C.PLANTS
+    }
 
     per_unit = {}
     for i, u in enumerate(C.UNITS):
@@ -133,6 +139,10 @@ def summarise(totals: np.ndarray, sources: list[tuple[str, str]]) -> dict:
         "per_unit": per_unit,
         "source_matrix": {
             u: {s: mean_abs(by_source[s], slice(i, i + 1)) for s in src_units} for i, u in enumerate(C.UNITS)
+        },
+        "source_plant_matrix": {
+            u: {s: mean_abs(cols, slice(i, i + 1)) for s, cols in by_source_plant.items()}
+            for i, u in enumerate(C.UNITS)
         },
     }
 

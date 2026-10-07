@@ -43,6 +43,9 @@ def test_summarise_sums_channels_before_the_absolute_value():
     assert unit["source"]["own_unit"] == 1.5 and unit["source"]["own_plant"] == 1.0
     assert unit["source"]["other_plants"] == 0.0
     assert out["source_matrix"]["Tokke_G1"]["Tokke_G2"] == 1.5
+    # The plant sums its units' channels first: |2 - 2| and |1 + 1| average to 1.
+    assert out["source_plant_matrix"]["Tokke_G1"]["Tokke"] == 1.0
+    assert out["source_plant_matrix"]["Tokke_G1"]["shared"] == 1.0
     assert out["per_unit"]["Hogga_G1"]["groups"]["breakeven"] == 0.0
 
 
