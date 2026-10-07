@@ -292,3 +292,13 @@ Tall hentes uendret fra `results/*.json`.
   - `negative_cheapest`: de billigste 10 % av ukens timer flyttes under -20 EUR/MWh med uendret rekkefølge.
   - `price_noise`: hver timepris ganges med exp(N(0, 0.1)).
   - Etikettene beholdes, så AUC etter forstyrrelse er et mål på følsomhet, ikke en sann score.
+
+## A005 Integrated gradients for UC-Net (E008)
+- Status: analyse (ingen gate), venter på ledig CPU
+- Agent: orkestrator (Opus)
+- Formål: fase 7, tolkning av det nevrale nettet, sammenlignbar med TreeSHAP for E009 (A002).
+- Metode: `python -m ucpred.interpret_nn --config experiments/configs/E008_ucnet.yaml --seed 0`. Fold-modellene trenes som i run_cv (`all`, seed 0), og 48 valideringscaser per fold forklares med 32 steg.
+  - Forklart størrelse: hver enhets ukesnitt av logit, altså ukenivået. TreeSHAP i A002 forklarer derimot hver time.
+  - Baseline: gjennomsnittlig treningscase i det standardiserte inputrommet. Trekk som er like i alle caser får dermed null attribusjon.
+  - Rapporteres per trekk, trekkgruppe og målenhet, og som matrise over hvilke enheters input hver enhet leser.
+- Observasjon fra utviklingen: UC-Nets standardisering gjør konstante kolonner om til en konstant rundt ±1, fordi float32-avrunding gir dem et lite standardavvik. Det er ufarlig for prediksjonene (samme konstant i trening og test) og endres ikke, siden det ville endret innsendingen.
