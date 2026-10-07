@@ -70,6 +70,6 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Åpent spørsmål til mennesket: volumendringen passer best med tilsiget 1-1,5 døgn senere. Er `volume[start]` startvolumet SHOP fikk?
 - Deretter, i rekkefølge:
   1. Første Kaggle-fil (E009) er lastet opp: offentlig LB 0.97252 mot CV 0.96295. Toppen ligger rundt 0.99, men målet er robusthet, ikke LB-jakt (`submissions/log.md`).
-  2. `short_notebook_1__c8c14e7.csv` (ensemblet, fra notebook 1) er lastet opp: offentlig LB 0.98506 mot nøstet CV 0.97847. Gruppe 93, student-ID 562274; fullt navn og resten av lagnavnet mangler i `TEAM_MEMBERS` og `KAGGLE_TEAM` i `build_notebooks.py`.
+  2. `short_notebook_1__c8c14e7.csv` (ensemblet, fra notebook 1) er lastet opp: offentlig LB 0.98506 mot nøstet CV 0.97847. Gruppe 93, ett medlem; navn, student-ID og lagnavn står i `TEAM_MEMBERS` og `KAGGLE_TEAM` i `build_notebooks.py`.
   3. Fase 5-6 er i praksis ferdige; XGBoost-tuning droppes (vekt 0-0.05 i ensemblet).
   4. Fase 7 og 9: robusthet og tolkning, figurer og tabeller til rapporten.

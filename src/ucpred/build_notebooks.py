@@ -37,8 +37,8 @@ E008_CONFIG = C.PROJECT_ROOT / "experiments" / "configs" / "E008_ucnet.yaml"
 ENSEMBLE_RESULT = C.RESULTS_DIR / "ensemble__lgbm_ucnet__all__c36d784.json"
 
 # Course rule: names and student IDs of the group, and the Kaggle team name with the group number.
-TEAM_MEMBERS = [("FILL IN full name", "562274")]
-KAGGLE_TEAM = "[93] FILL IN"
+TEAM_MEMBERS = [("Martin Nordli Almenningen", "562274")]
+KAGGLE_TEAM = "Martin A g.93"
 
 # Config values that differ in the notebook: paths are relative to the folder the notebook runs in.
 CONFIG_OVERRIDES = {
