@@ -7,12 +7,14 @@ the ensemble result was computed from (SHA256 check), and the nested AUC must ma
 For the ensemble and every member the run reports:
 
 * The harness diagnostics (per unit, per year, level AUC and timing AUC).
-* A level and timing grid: every (case, unit) pair is ranked first by a weekly level (the model's mean
-  prediction, or the true on-share) and then, within the pair, by a timing (none, the model's
-  prediction, or the true schedule). Comparing the cells shows how much AUC the model's level and
-  timing each give, and how much an exact level or exact timing would add. Even the cell with true
-  level and true timing is below 1, because on-hours of a pair with a low share rank below off-hours
-  of a pair with a higher share.
+* A count and timing grid of hard schedules: every (case, unit) pair is switched on for a number of
+  hours (the model's expected count, rounded, or the true count), chosen by an hour order (the
+  model's probabilities, or the true schedule with the model's probabilities as tie-breaker). The AUC
+  of such a 0/1 schedule is its balanced accuracy, and the true count with the true order gives 1, so
+  the cells show how much of the schedule error is in how many hours a unit runs and how much is in
+  which hours. Ranking pairs by level first and hours second does not answer this, because micro AUC
+  is almost entirely made of comparisons between hours of different pairs.
+* The AUC of the true weekly on-share alone (every hour of a pair gets the pair's share).
 * Reliability: observed on-rate in bins of the predicted probability.
 
 For the ensemble it also reports AUC per year and unit, per quintile of the weekly mean price, per
@@ -32,7 +34,6 @@ import time
 from pathlib import Path
 
 import numpy as np
-from scipy.stats import rankdata
 
 from . import config as C
 from .cv import load_folds
@@ -44,21 +45,21 @@ N_WORST = 15
 N_CAL_BINS = 10
 
 
-def lexicographic_scores(level: np.ndarray, within: np.ndarray) -> np.ndarray:
-    """Scores that order (case, unit) pairs by ``level`` (n, 14) and hours within a pair by ``within``.
+def hard_schedule(count: np.ndarray, order: np.ndarray) -> np.ndarray:
+    """0/1 schedule (n, 14, 168) that switches on the ``count`` (n, 14) highest hours of ``order``."""
+    ranked_hours = np.argsort(-order, axis=-1, kind="stable")
+    position = np.empty_like(ranked_hours)
+    np.put_along_axis(position, ranked_hours, np.arange(order.shape[-1]), axis=-1)
+    return (position < count[..., None]).astype(np.float32)
 
-    ``within`` must lie in [0, 1]; ties in level stay tied before the within-pair order is applied.
-    """
-    return rankdata(level, method="dense").reshape(level.shape)[:, :, None] + 0.5 * within
 
-
-def level_timing_grid(run_nos: np.ndarray, y: np.ndarray, p: np.ndarray) -> dict:
-    """Harness AUC for every combination of weekly level (model, true) and timing (none, model, true)."""
-    levels = {"model": p.mean(axis=2), "true": y.mean(axis=2)}
-    timings = {"none": np.zeros_like(p), "model": p, "true": y}
+def count_timing_grid(run_nos: np.ndarray, y: np.ndarray, p: np.ndarray) -> dict:
+    """Harness AUC of hard schedules for every combination of hour count and hour order (model, true)."""
+    counts = {"model": np.rint(p.sum(axis=2)), "true": y.sum(axis=2)}
+    orders = {"model": p, "true": 2.0 * y + p}
     return {
-        lv: {tm: kaggle_auc(run_nos, y, lexicographic_scores(level, within)) for tm, within in timings.items()}
-        for lv, level in levels.items()
+        c: {o: kaggle_auc(run_nos, y, hard_schedule(count, order)) for o, order in orders.items()}
+        for c, count in counts.items()
     }
 
 
@@ -83,7 +84,8 @@ def summary(run_nos: np.ndarray, y: np.ndarray, p: np.ndarray, years: np.ndarray
     return {
         "auc": kaggle_auc(run_nos, y, p),
         **diagnostics(y, p, years),
-        "level_timing_grid": level_timing_grid(run_nos, y, p),
+        "count_timing_grid": count_timing_grid(run_nos, y, p),
+        "true_share_auc": kaggle_auc(run_nos, y, np.broadcast_to(y.mean(axis=2, keepdims=True), y.shape)),
         "reliability": reliability(y, p),
     }
 
@@ -185,7 +187,7 @@ def main() -> None:
     to_submission_frame(run_nos, p_ens).to_parquet(oof, index=False)
     print(f"-> {path}, {oof}")
     for k, s in out["summary"].items():
-        grid = "  ".join(f"{lv}/{tm} {a:.5f}" for lv, row in s["level_timing_grid"].items() for tm, a in row.items())
+        grid = "  ".join(f"{c}/{o} {a:.5f}" for c, row in s["count_timing_grid"].items() for o, a in row.items())
         print(f"  {k:28s} AUC {s['auc']:.5f}  {grid}")
 
 

@@ -1,8 +1,7 @@
 import numpy as np
-from sklearn.metrics import roc_auc_score
 
 from ucpred import config as C
-from ucpred.errors import level_timing_grid, lexicographic_scores, reliability
+from ucpred.errors import count_timing_grid, hard_schedule, reliability
 
 
 def _toy(seed=0, n=6):
@@ -12,33 +11,25 @@ def _toy(seed=0, n=6):
     return rng, y
 
 
-def _auc(y, s):
-    return roc_auc_score(y.ravel(), s.ravel())
+def test_hard_schedule_switches_on_the_top_hours_of_the_order():
+    rng, _ = _toy(1, n=2)
+    order = rng.uniform(size=(2, C.N_UNITS, C.N_HOURS))
+    count = rng.integers(0, C.N_HOURS + 1, size=(2, C.N_UNITS))
+    s = hard_schedule(count, order)
+    np.testing.assert_array_equal(s.sum(axis=2), count)
+    i, u = 1, 5
+    k = count[i, u]
+    if 0 < k < C.N_HOURS:
+        assert order[i, u][s[i, u] == 1].min() > order[i, u][s[i, u] == 0].max()
 
 
-def test_lexicographic_scores_rank_pairs_by_level_then_hours_within():
-    rng, y = _toy(1)
-    p = rng.uniform(size=y.shape)
-    level = p.mean(axis=2)
-    s = lexicographic_scores(level, p)
-    a = np.unravel_index(np.argmax(level), level.shape)
-    b = np.unravel_index(np.argmin(level), level.shape)
-    assert s[a].min() > s[b].max()
-    assert np.array_equal(np.argsort(s[3, 7], kind="stable"), np.argsort(p[3, 7], kind="stable"))
-
-
-def test_level_timing_grid_orders_the_cells():
+def test_count_timing_grid():
     rng, y = _toy(2, n=20)
-    noisy_level = np.clip(y.mean(axis=2, keepdims=True) + rng.normal(0, 0.2, size=(20, C.N_UNITS, 1)), 0, 1)
-    p = np.clip(noisy_level + rng.normal(0, 0.3, size=y.shape), 0, 1)
-    run_nos = np.arange(20)
-    grid = level_timing_grid(run_nos, y, p)
-    for lv in ("model", "true"):
-        assert grid[lv]["none"] < grid[lv]["model"] < grid[lv]["true"]
-    for tm in ("none", "model", "true"):
-        assert grid["model"][tm] < grid["true"][tm]
-    assert grid["true"]["none"] == _auc(y, np.broadcast_to(y.mean(axis=2, keepdims=True), y.shape))
-    assert grid["true"]["true"] < 1.0
+    p = np.clip(y.mean(axis=2, keepdims=True) + rng.normal(0, 0.3, size=y.shape), 0, 1)
+    grid = count_timing_grid(np.arange(20), y, p)
+    assert grid["true"]["true"] == 1.0
+    assert grid["model"]["model"] < grid["true"]["model"] < 1.0
+    assert grid["model"]["model"] < grid["model"]["true"] < 1.0
 
 
 def test_reliability_of_a_calibrated_prediction():
