@@ -1,0 +1,125 @@
+# Commit hashes before and after the history rewrite on 2026-10-07, which removed the course files.
+# results/*.json, experiments/ledger.md and submissions/log.md name the old hashes.
+# old	new	subject
+a2025c6	f9927a2	Add course material, metric and agent workflow as project baseline
+32e08bb	ce154e2	Document the ML plan, project rules and agent roles
+fb42eaa	f7ee207	Load and validate raw data into case windows limited to what SHOP sees
+9e70643	46d7a03	Derive plant cascade and SHOP energy conversion factors from the topology
+3ee6f0f	1d0fe9c	Add EDA notebook and compare local versus global water value conventions
+0955fb8	dcf03a7	Add case-local base features with a structural leakage guard
+efb7751	8fd071d	Define purged leave-one-year-out folds with tuning, all and forward views
+d7aa609	ff775ee	Wrap the competition metric and add level and timing diagnostics
+9b2f0b7	9e0e445	Add run_cv evaluation entry point, harness lock and reference LightGBM config
+5eb99ee	3f18b1a	Keep the virtual environment outside the iCloud-synced project folder
+ae04e01	15cc590	Record the E000 reference results and the resume plan
+23200bd	bbcaa15	Select the external environment with UV_PROJECT_ENVIRONMENT so iCloud cannot break it
+904f821	833c3af	Lock the approved evaluation harness against agent edits
+838ff0f	81f6217	Let feature sets carry their own column names so hypotheses can add features
+371f67c	abdf7ca	Add break-even price features under local and global water-value conventions
+d2ed9a0	c50adf5	Add hydraulic state features measured in hours of full-capacity output
+fcc100c	7a0e542	Add a results comparison tool that applies the gate rules from results JSON
+269d255	84c131f	Add logistic regression and random forest baselines for the report
+83fbe8c	dc4bc21	Add a test prediction script that writes a validated Kaggle submission
+9da79a3	83b2281	Record the noise level of the reference model over five seeds
+28ec223	21faf11	Add xgboost, torch, optuna and shap for the next modelling phases
+3343333	9e0e7ab	Add XGBoost as a second gradient boosting family
+e7fa49f	a1a50e0	Support monotone constraints by feature name and test them on the price features
+9832d42	59eb2bd	Record E005 tuning result: monotone constraints are within noise and very slow
+7a804ee	cd2386e	Add inflow anomaly and min-flow and min-volume constraint features
+143268f	db28830	Record E004 tuning result: inflow anomaly and constraints are within noise
+7345441	5096bb1	Add a nested stage-1 weekly level model feeding the hourly LightGBM
+5003a33	75eca41	Record E002 tuning result: the stage-1 level model does not help
+0750ae4	1758d0a	Add hydraulic state features measured in hours of full-capacity output
+35d8091	7f95d9e	Record E003 tuning result: hydraulic state features give the largest gain so far
+ea14a4b	40587c8	Add break-even price features under local and global water-value conventions
+5e40201	a4583ea	Record E001 tuning results: all three break-even variants beat the reference
+4438f8a	fe4a1d4	Describe the shared environment now that the project lives outside iCloud
+975ae97	bc680c4	Add hydraulic state features measured in hours of full-capacity output
+fa9afb3	5e21f9b	Record E003 tuning result: hydraulic state features give the largest gain so far
+96a49d9	cadc337	Record the E003 gate result: hydraulic state features pass in all eight folds
+bb2f29a	c0d2a19	Add break-even price features under local and global water-value conventions
+83533e0	4feeb3d	Record E001 tuning results: all three break-even variants beat the reference
+62fab6e	a7a08ac	Record the E001 gate result: global break-even features pass in all eight folds
+cb35029	b2da7ca	Record the rejected E002, E004 and E005 experiments on main
+f674dcb	05a5191	Add logistic regression and random forest baselines for the report
+b747c0b	419b2e7	Record logistic regression and random forest baseline results
+5ae2447	44ed1a4	Add XGBoost as a second gradient boosting family
+1463150	005a7cf	Record the XGBoost tuning result
+f6de6aa	ff7bb2a	Add a ruff lint configuration and make the code pass it
+9d854b9	3ca6fda	Add a feature set that combines hydraulic state and global break-even features
+b31aa8d	56ed5dc	Record E009 tuning result: combining hydraulic and break-even features beats E003
+59d4bc4	5c540cd	Record the E009 gate result: hydraulic and break-even features together pass in all eight folds
+0372396	dd28f9a	Add UC-Net, a convolution and Transformer sequence model with unit priority built into its output
+4449aca	da462ed	Share one OpenMP runtime so torch and the GBDT libraries can run in one process on macOS
+9108f90	4cfaa8a	Register E008 and fix UC-Net size and epochs in advance from a timing run
+6ff0c66	4fd2cb5	Update the best configuration, lessons and next steps after the E009 merge
+b64da37	abb48ab	Log the first Kaggle submission file with its config, commit and checksum
+1cdeebe	73aa49a	Record the public leaderboard score of the first submission
+ebfaff3	78f1d86	Record the first forward-split milestone for E000 and E009
+1fa0c6e	32c4178	Add adversarial validation that measures how features shift between training and test years
+5f62389	36934b6	Record adversarial validation: absolute price levels drive the train-test shift
+b005369	9598af9	Add a scale-free feature set without absolute price and water-value levels
+ee48c45	2333954	Record E010 tuning result: scale-free features beat E009, mostly in the regime years
+3b0dfb0	320f074	Record the E010 gate result: scale-free features fail 6 of 8 but lift the regime years
+25a775d	ba35bb8	Add UC-Net, a convolution and Transformer sequence model with unit priority built into its output
+92df58e	c7b1c48	Share one OpenMP runtime so torch and the GBDT libraries can run in one process on macOS
+e94e3ef	eae1cc9	Register E008 and fix UC-Net size and epochs in advance from a timing run
+73c559e	615c8ba	Record E008 UC-Net tuning and label-control results: weaker alone than E009 but strong on the units E009 misses
+5f880d9	c7c60b9	Update the status after UC-Net and the parked E010
+2b317a6	ab7f998	Add Optuna tuning on the harness tuning folds with a shared journal storage
+5cdfe98	806092f	Record E010 as rejected after the human kept E009
+2b91714	4fdba3f	Record UC-Net on all eight folds
+bd5cf9d	da53e37	Add nested weighted logit ensembles of out-of-fold predictions
+b601953	6fcb1b5	Record the checksum of every member file in ensemble results
+10d55fd	9833d04	Record the nested ensemble on the tuning folds
+9d9936d	fba15d0	Let submit keep member test predictions and blend them into an ensemble submission
+c36d784	21132d4	Record UC-Net on all eight folds
+824716d	b44eb14	Accept the LightGBM and UC-Net ensemble after it beats both members in all eight years
+6d02c7b	6f92b3f	Export the best Optuna trial as E011 after a flat plateau of strong trials
+f5968a1	653f249	Record that tuned LightGBM gains nothing on the folds that did not choose its parameters
+b1b3e2c	253701d	Log the UC-Net and LightGBM plus UC-Net ensemble submission files
+eeae19e	3d01603	Export the best Optuna trial as E011 after a flat plateau of strong trials
+fc7db49	9259fe6	Record that tuned LightGBM gains nothing on the folds that did not choose its parameters
+e95f048	a380b91	Make the LightGBM and UC-Net ensemble the current best and record the tuning outcome
+5be303a	c54eb7b	Record that the human kept E009 over the tuned LightGBM
+c8c14e7	309f51e	Generate the two short Kaggle notebooks from the package source with only the code they reach
+a01cb81	300732a	Track notebook 2 and state the measured runtime, memory and determinism in both notebook headers
+04e658d	ef9729c	Record the verified short notebooks and their submission files
+a686862	910897d	Put the student ID and group number in the notebook headers and test that they are there
+9c1f768	2bd53b0	Record the public leaderboard score of notebook 1 and the team details received so far
+ae529fb	24aa46d	Complete the notebook headers with the group's name, student ID and Kaggle team name
+f6ad7c7	6f36a33	Add a LightGBM interpretation run: learning curves, grouped permutation importance and TreeSHAP over the harness folds
+8ab701b	3b46ecd	Add an error analysis of the nested ensemble: level and timing grid, reliability, AUC by year, unit, price and month, and the worst cases
+47a5637	fd9b35f	Add stress tests that rescale prices and water values, push the cheapest hours negative and add price noise on the validation folds
+0484eba	6685739	Score stress tests only on the validation cases of the folds
+035f26d	e194427	Skip weeks where every unit keeps one state when ranking cases by AUC
+c855066	d2df3c6	Register the interpretation, error analysis and stress test runs in the ledger
+08ff9f2	774f223	Add integrated gradients for UC-Net: what sets each unit's weekly level and which units' inputs it reads
+3d108b7	f6df198	Use the average training case as the integrated gradients baseline so constant inputs get no attribution
+cef4521	eec98e1	Register the UC-Net integrated gradients run in the ledger
+ab91ca3	518ac41	Split schedule errors into how many hours and which hours with hard schedules, since level-then-timing ranking hides timing in micro AUC
+208be7f	0e636bb	Add the error analysis result for the LightGBM and UC-Net ensemble
+063854f	ed41afb	Add the interpretation result for E009: learning curves, permutation importance and TreeSHAP
+3e1322c	673916b	Record the interpretation and error analysis findings in the ledger
+f07c6ba	7f4e2f0	Mark the spill explanation in the error analysis as a likely cause, not a verified one
+4d2e98f	2fed6a6	Rank the worst weeks by mean absolute error, and by AUC only where both labels are common
+2368197	a7d1509	Add the error analysis result with the worst weeks ranked by error
+57c9687	33c0445	List one worst week per episode, since neighbouring weeks share six of seven days
+c092381	4611ba6	Replace the error analysis result with the one that lists one worst week per episode
+80049a7	e47052f	Add report figures for the interpretation and error analysis, rendered from the committed results
+9dc3253	e469dc3	Point the error analysis entry to the result with one worst week per episode
+9d0433a	7e0e4be	Add the stress test result for E009, UC-Net and their ensemble
+deceb2f	0fad9c3	Record the stress test findings in the ledger
+9eda2d1	cdf6c0e	Correct the stress test note: 0.37 is the predicted on-probability, not the observed on-rate
+72293ff	c37016b	Add the stress test figure
+3a9a542	bb2c26f	Wrap the stress figure title to the line length limit
+84bb9de	66d2ac5	Report UC-Net attributions per source plant, since units of one plant share their inputs
+27a0073	a506129	Add the UC-Net integrated gradients result
+59dd6f8	9b6cce0	Add figures comparing what LightGBM and UC-Net use, and which plants' inputs set each unit's level
+fd0c078	17c0cf0	Record the UC-Net integrated gradients findings in the ledger
+32e7781	f6813ac	Correct the UC-Net source note: Vinje reads Tokke more than itself
+917f50a	af29185	Update the project status after phase 7
+d953705	787fab1	Make the OpenMP guard name torch's lib path and show macOS users how to start Jupyter
+7abf019	adb3b91	Stop versioning the course and Kaggle files and read the Kaggle CSVs from next to data/
+545fef9	9ba4461	Add report figures for the price regimes, every experiment in the ledger, and the ensemble per year
+e9197b4	9aa653c	Add a README that explains the problem, approach, results and how to reproduce them, with the report figures

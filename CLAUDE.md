@@ -61,6 +61,7 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Stage-1 nivåmodell (E002), tilsigsanomali og restriksjoner (E004) og monotone constraints (E005) ga ingenting målbart.
 - Optuna på tuning-foldene (T001) ga gevinst bare på de foldene som valgte parametrene; E000-parametrene ligger nær et flatt optimum. Les alltid de fem rene foldene separat.
 - Gate-commiter forsvinner ved rebase; taggene `result-<hash>` holder dem tilgjengelige.
+- Historikken ble skrevet om 2026-10-07 for å fjerne kursfilene. Hashene i `results/`, ledger og `submissions/log.md` er de gamle; `docs/commit_map.tsv` gir de nye.
 - 6/8-regelen i gate holdes også når samlet OOF øker og dårligste fold løftes (E010); små gevinster er ikke grunn til unntak.
 - Ukenivået er flaskehalsen: feil i hvor mange timer en enhet går i uka gir om lag fem ganger så mye feil som hvilke timer (A003). De verste ukene er flomuker med nesten gratis strøm (sommeren 2020).
 - Ensemblet tåler skalering av pris og vannverdi (×4 koster 0.0015), men negative priser i de billigste timene slår modellene nesten av der; det er den største kjente risikoen for 2023-24 (A004).
