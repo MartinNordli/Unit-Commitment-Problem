@@ -9,7 +9,7 @@ from ucpred.submit import blend_members, check_submission
 
 @pytest.fixture(scope="module")
 def run_nos():
-    return pd.read_csv(C.PROJECT_ROOT / "sample_submission.csv", usecols=[C.ID_COL])[C.ID_COL].to_numpy()
+    return pd.read_csv(C.KAGGLE_DIR / "sample_submission.csv", usecols=[C.ID_COL])[C.ID_COL].to_numpy()
 
 
 def test_check_accepts_valid_frame(run_nos):

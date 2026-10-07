@@ -33,8 +33,8 @@ from .models import build_model
 
 def check_submission(frame: pd.DataFrame) -> None:
     """Raise if the frame does not match ``sample_submission.csv`` in columns and ``Run No``."""
-    sample = pd.read_csv(C.PROJECT_ROOT / "sample_submission.csv", usecols=[C.ID_COL])
-    columns = pd.read_csv(C.PROJECT_ROOT / "sample_submission.csv", nrows=0).columns.tolist()
+    sample = pd.read_csv(C.KAGGLE_DIR / "sample_submission.csv", usecols=[C.ID_COL])
+    columns = pd.read_csv(C.KAGGLE_DIR / "sample_submission.csv", nrows=0).columns.tolist()
     if frame.columns.tolist() != columns:
         raise ValueError("Submission columns differ from sample_submission.csv")
     if not np.array_equal(frame[C.ID_COL].to_numpy(), sample[C.ID_COL].to_numpy()):
@@ -103,7 +103,7 @@ def main() -> None:
     commit = subprocess.run(
         ["git", "rev-parse", "--short", "HEAD"], cwd=C.PROJECT_ROOT, capture_output=True, text=True, check=True
     ).stdout.strip()
-    order = pd.read_csv(C.PROJECT_ROOT / "sample_submission.csv", usecols=[C.ID_COL])[C.ID_COL]
+    order = pd.read_csv(C.KAGGLE_DIR / "sample_submission.csv", usecols=[C.ID_COL])[C.ID_COL]
     preds_dir = C.ARTIFACTS_DIR / "test_preds"
     if args.ensemble:
         ensemble = json.loads(args.ensemble.read_text())

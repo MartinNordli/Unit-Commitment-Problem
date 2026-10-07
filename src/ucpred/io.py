@@ -98,7 +98,7 @@ def load_targets(uc: pd.DataFrame) -> np.ndarray:
 
 def load_raw(data_dir: Path | None = None, project_root: Path | None = None) -> RawData:
     data_dir = Path(data_dir) if data_dir is not None else C.DATA_DIR
-    root = Path(project_root) if project_root is not None else C.PROJECT_ROOT
+    root = Path(project_root) if project_root is not None else data_dir.parent
     kernel, extended = data_dir / "kernel", data_dir / "extended"
 
     # Price: hourly until Oct 2025, then 15 min. Aggregate defensively to hourly means.

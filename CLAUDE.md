@@ -19,6 +19,8 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Sammenligning mot referanse med gate-reglene: `uv run --env-file .env python -m ucpred.compare results/<kandidat>.json --ref results/<referanse>.json --noise <støynivå>`.
 - Worktrees legges i `~/worktrees/sintef/<navn>`.
   Der kjøres alt med `PYTHONPATH=src` (ellers importeres hovedmappens kode via det delte miljøet) og `UCPRED_DATA_DIR=<hovedmappe>/data`.
+  Kursfilene og Kaggle-filene (`prediction_mapping.csv`, `sample_submission.csv`) er ikke i git.
+  Koden leser Kaggle-filene fra mappen over `UCPRED_DATA_DIR`, så worktrees finner dem i hovedmappen.
 - Evaluering (eneste lovlige vei): `uv run --env-file .env python -m ucpred.run_cv --config experiments/configs/<exp_id>.yaml --folds {tuning|all|forward} --seeds 0,1,2`
 - Testprediksjon for Kaggle (trening på alle data, snitt over seeds): `uv run --env-file .env python -m ucpred.submit --config experiments/configs/<exp_id>.yaml --seeds 0,1,2`. Skriver `artifacts/submissions/<exp_id>__<commit>.csv`, som føres i `submissions/log.md`. Testsannsynlighetene lagres også i `artifacts/test_preds/`, og `--ensemble results/ensemble__<navn>__all__<commit>.json` blander dem med ensemblets vekter. Bare mennesket laster opp.
 - Korte notebooks: `uv run --env-file .env python -m ucpred.build_notebooks` skriver `notebooks/short/` fra pakkekildene (`--check` feiler hvis de er utdaterte). Rediger aldri notebookene for hånd.

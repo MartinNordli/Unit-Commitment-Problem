@@ -39,7 +39,7 @@ def test_kaggle_auc_independent_of_row_order(sample):
 
 def test_submission_frame_matches_sample_submission(sample):
     run_nos, y, _ = sample
-    sample_cols = pd.read_csv(C.PROJECT_ROOT / "sample_submission.csv", nrows=0).columns.tolist()
+    sample_cols = pd.read_csv(C.KAGGLE_DIR / "sample_submission.csv", nrows=0).columns.tolist()
     assert to_submission_frame(run_nos, y).columns.tolist() == sample_cols
 
 

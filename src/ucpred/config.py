@@ -7,6 +7,8 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = Path(os.environ.get("UCPRED_DATA_DIR", PROJECT_ROOT / "data"))
+# The Kaggle download keeps prediction_mapping.csv and sample_submission.csv next to data/.
+KAGGLE_DIR = DATA_DIR.parent
 KERNEL_DIR = DATA_DIR / "kernel"
 EXTENDED_DIR = DATA_DIR / "extended"
 ARTIFACTS_DIR = PROJECT_ROOT / "artifacts"

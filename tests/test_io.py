@@ -25,7 +25,7 @@ def test_daily_cases_are_consecutive(raw):
 def test_targets_shape_and_order(raw):
     assert raw.targets.shape == (2922, 14, 168)
     assert raw.targets.dtype == np.int8
-    sample = pd.read_csv(C.PROJECT_ROOT / "sample_submission.csv", nrows=1)
+    sample = pd.read_csv(C.KAGGLE_DIR / "sample_submission.csv", nrows=1)
     assert sample.columns.tolist() == [C.ID_COL] + C.target_columns()
     assert parse_target_column(C.target_columns()[168]) == ("Tokke_G1", 0)
 

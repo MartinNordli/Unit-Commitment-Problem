@@ -1,19 +1,39 @@
-# Raw data (course-provided, not versioned)
-data/
+# Course and Kaggle material (provided by the course, not ours to publish).
+# Place them in the project root as described in README.md.
+/data
+prediction_mapping.csv
+sample_submission.csv
+Dataset_definitions_and_explanation.pdf
+ML_Task_TDT4173.pdf
+project-grading.pdf
+schedule_visualization.ipynb
 
 # Generated artifacts
-artifacts/
-logs/
+/artifacts
+/logs
 *.optuna.log
 optuna_journal*
 
-# Python
+# Files that notebooks write when they run next to the data
+notebooks/**/*.csv
+notebooks/**/Untitled*.ipynb
+
+# Python and tooling
 __pycache__/
 *.py[cod]
 .venv*
 .pytest_cache/
+.ruff_cache/
 *.egg-info/
 .ipynb_checkpoints/
 
-# OS
+# Claude Code runtime state (agent definitions and settings are versioned)
+.claude/settings.local.json
+.claude/scheduled_tasks.*
+.claude/worktrees/
+.claude/checkpoints/
+
+# Editors and OS
+.vscode/
+.idea/
 .DS_Store
