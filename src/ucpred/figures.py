@@ -298,7 +298,9 @@ def stress(r: dict) -> plt.Figure:
     ax.axhline(0, color="0.3", lw=0.8)
     ax.set_xticks(x, [PERTURBATION_LABELS[k] for k in keys])
     ax.set_ylabel("Change in micro ROC AUC")
-    ax.set_title("Stress tests on the validation years: bars all 8 years, dots single years\n(labels unchanged, one seed)")
+    ax.set_title(
+        "Stress tests on the validation years: bars all 8 years, dots single years\n(labels unchanged, one seed)"
+    )
     ax.legend(fontsize=7.5, loc="lower left")
     ax.grid(axis="y", alpha=0.3)
     return fig
