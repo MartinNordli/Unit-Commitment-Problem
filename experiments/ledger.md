@@ -322,11 +322,18 @@ Tall hentes uendret fra `results/*.json`.
   Prisstøy endrer rekkefølgen på timene, så fallet der er forventet og sier mest om at timingen følger prisrangen.
 
 ## A005 Integrated gradients for UC-Net (E008)
-- Status: analyse (ingen gate), venter på ledig CPU
+- Status: ferdig (analyse, ingen gate)
 - Agent: orkestrator (Opus)
 - Formål: fase 7, tolkning av det nevrale nettet, sammenlignbar med TreeSHAP for E009 (A002).
 - Metode: `python -m ucpred.interpret_nn --config experiments/configs/E008_ucnet.yaml --seed 0`. Fold-modellene trenes som i run_cv (`all`, seed 0), og 48 valideringscaser per fold forklares med 32 steg.
   - Forklart størrelse: hver enhets ukesnitt av logit, altså ukenivået. TreeSHAP i A002 forklarer derimot hver time.
   - Baseline: gjennomsnittlig treningscase i det standardiserte inputrommet. Trekk som er like i alle caser får dermed null attribusjon.
   - Rapporteres per trekk, trekkgruppe og målenhet, og som matrise over hvilke enheters input hver enhet leser.
+- Resultat: results/interpret_nn__E008_ucnet__84bb9de.json (2313 s). Fullstendighetsfeil 0.0064-0.1405 mot en endring i utgang på 4.63-6.06 per fold (0.1-2.3 %).
+  - Snitt av |attribusjon| per gruppe: `water_value` 3.889, `breakeven` 3.710, `hydraulic` 0.864, `price_level` 0.818, `calendar` 0.684, `reservoir` 0.442, `price_shape` 0.353, `unit` 0.000.
+  - Viktigste trekk: `margin_wv_up` 3.831, `be_global_margin` 2.882, `be_global_top_minus_econ` 1.751, `price_over_wv_up` 1.123.
+  - Kilde per kraftverk (kanalene til alle enheter i et verk summeres med fortegn før absoluttverdien): hvert verk leser mest sine egne input (andel 0.28-0.45), og den største andre kilden er for alle 9 verk et hydraulisk nabo-verk (Vinje leser Tokke, Tokke leser Vinje, Byrte leser Lio, Vesle Kjela leser Kjela, Haukeli leser Tokke, Songa og Kjela leser Vinje, Hogga leser Tokke, Lio leser Tokke som deler Bandak). Verk uten hydraulisk kobling får 0.03-0.07 hver.
+  - Første kjøring (commit 063854f) hadde bare matrisen per enhet. Enheter i samme verk deler de fleste inputverdiene, så fordelingen mellom dem var vilkårlig, og kjøringen ble gjentatt med verksmatrisen. Alle andre tall var identiske.
+- Lærdom: UC-Net leser break-even-trekkene langt mer enn LightGBM (andel 0.35 mot 0.07 av attribusjonen uten enhetsidentitet), og ellers samme vannverdimargin. Det kan forklare hvorfor de to modellene feiler ulikt og utfyller hverandre i ensemblet.
+  Nettet har lært at ukenivået til en enhet avhenger av nabo-verkene i vassdraget, uten å få topologien som input. Noe av dette er samme informasjon lest to steder: magasinet mellom to verk har én vannverdi, som er både `wv_down` for verket ovenfor og `wv_up` for verket nedenfor.
 - Observasjon fra utviklingen: UC-Nets standardisering gjør konstante kolonner om til en konstant rundt ±1, fordi float32-avrunding gir dem et lite standardavvik. Det er ufarlig for prediksjonene (samme konstant i trening og test) og endres ikke, siden det ville endret innsendingen.
