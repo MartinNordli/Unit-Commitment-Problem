@@ -41,17 +41,20 @@ def test_reliability_of_a_calibrated_prediction():
     np.testing.assert_allclose(out["observed"], out["mean_pred"], atol=0.01)
 
 
-def test_worst_cases_skips_cases_with_a_single_label_value():
+def test_worst_cases_rank_by_error_and_by_auc_on_balanced_weeks():
     import pandas as pd
 
     from ucpred.errors import worst_cases
 
-    rng, y = _toy(4, n=5)
+    rng, y = _toy(4, n=6)
     y[2] = 0.0
-    p = np.clip(y + rng.normal(0, 0.4, size=y.shape), 0, 1).astype(np.float32)
-    p[1] = rng.uniform(size=p[1].shape)
-    starts = pd.Series(pd.date_range("2020-01-01", periods=5, freq="D", tz="UTC"))
-    out = worst_cases(np.arange(5), y, p, starts, np.arange(5.0), {"m": p}, n=3)
-    assert out["n_single_class_cases"] == 1
-    assert [c["run_no"] for c in out["cases"]][0] == 1 and 2 not in [c["run_no"] for c in out["cases"]]
-    assert len(out["cases"][0]["worst_units"]) == 3
+    y[2, 0, :3] = 1.0  # one short block: AUC would be unstable, so it is not ranked by AUC
+    p = np.clip(y + rng.normal(0, 0.2, size=y.shape), 0, 1).astype(np.float32)
+    p[1] = 1.0 - y[1]  # completely wrong week
+    p[2, 0, :3] = 0.0
+    starts = pd.Series(pd.date_range("2020-01-01", periods=6, freq="D", tz="UTC"))
+    out = worst_cases(np.arange(6), y, p, starts, np.arange(6.0), {"m": p}, n=3)
+    assert out["by_error"][0]["run_no"] == 1 and out["by_error"][0]["mean_abs_error"] == 1.0
+    assert out["by_auc"][0]["run_no"] == 1 and out["by_auc"][0]["auc"] == 0.0
+    assert 2 not in [c["run_no"] for c in out["by_auc"]] and out["n_cases_ranked_by_auc"] == 5
+    assert len(out["by_error"][0]["worst_units"]) == 3

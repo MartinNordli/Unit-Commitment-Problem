@@ -18,7 +18,7 @@ For the ensemble and every member the run reports:
 * Reliability: observed on-rate in bins of the predicted probability.
 
 For the ensemble it also reports AUC per year and unit, per quintile of the weekly mean price, per
-calendar month, and the cases with the lowest AUC. All AUCs come from the harness metric.
+calendar month, and the weeks it gets most wrong. All AUCs come from the harness metric.
 
 Writes ``results/errors__<name>__<commit>.json`` and the nested predictions to
 ``artifacts/oof/ensemble__<name>__<view>.parquet``. Refuses to run with uncommitted changes.
@@ -42,6 +42,7 @@ from .io import CaseWindowBuilder, load_raw
 from .metrics import diagnostics, kaggle_auc, to_submission_frame
 
 N_WORST = 15
+MIN_MINORITY = 0.05
 N_CAL_BINS = 10
 
 
@@ -95,30 +96,46 @@ def auc_by(run_nos: np.ndarray, y: np.ndarray, p: np.ndarray, labels: np.ndarray
     return {str(v): kaggle_auc(run_nos[labels == v], y[labels == v], p[labels == v]) for v in np.unique(labels)}
 
 
-def worst_cases(run_nos, y, p, starts, week_price, preds: dict, n: int = N_WORST) -> dict:
-    """Cases with the lowest ensemble AUC, with the units whose predictions miss the most.
+def case_auc(run_no, y: np.ndarray, p: np.ndarray) -> float | None:
+    """Harness AUC of one case (14, 168), or None when the case has a single label value."""
+    if y.min() == y.max():
+        return None
+    return kaggle_auc(np.array([run_no]), y[None], p[None])
 
-    A case where every unit is on (or off) all week has no AUC and is only counted.
+
+def worst_cases(run_nos, y, p, starts, week_price, preds: dict, n: int = N_WORST) -> dict:
+    """The weeks the ensemble gets most wrong, by two criteria.
+
+    ``by_error`` ranks weeks by the mean absolute error of the probabilities (the expected share of
+    wrong hours). ``by_auc`` ranks weeks by AUC, but only weeks where the rarer label covers at least
+    MIN_MINORITY of the hours, since a week with one deviating block has an unstable AUC.
     """
-    mixed = np.array([0 < y[i].sum() < y[i].size for i in range(len(run_nos))])
-    case_auc = np.full(len(run_nos), np.inf)
-    for i in np.flatnonzero(mixed):
-        case_auc[i] = kaggle_auc(run_nos[i : i + 1], y[i : i + 1], p[i : i + 1])
-    out = []
-    for i in np.argsort(case_auc)[:n]:
-        miss = np.abs(p[i] - y[i]).mean(axis=1)
-        out.append(
-            {
-                "run_no": int(run_nos[i]),
-                "start": starts[i].isoformat(),
-                "auc": float(case_auc[i]),
-                "member_auc": {m: kaggle_auc(run_nos[i : i + 1], y[i : i + 1], q[i : i + 1]) for m, q in preds.items()},
-                "week_mean_price": float(week_price[i]),
-                "on_share": float(y[i].mean()),
-                "worst_units": {C.UNITS[u]: float(miss[u]) for u in np.argsort(-miss)[:3]},
-            }
-        )
-    return {"n_single_class_cases": int((~mixed).sum()), "cases": out}
+    share = y.mean(axis=(1, 2))
+    minority = np.minimum(share, 1 - share)
+    error = np.abs(p - y).mean(axis=(1, 2))
+    eligible = np.flatnonzero(minority >= MIN_MINORITY)
+    auc = {int(i): case_auc(run_nos[i], y[i], p[i]) for i in eligible}
+
+    def record(i: int) -> dict:
+        unit_error = np.abs(p[i] - y[i]).mean(axis=1)
+        return {
+            "run_no": int(run_nos[i]),
+            "start": starts[i].isoformat(),
+            "mean_abs_error": float(error[i]),
+            "auc": auc[i] if i in auc else case_auc(run_nos[i], y[i], p[i]),
+            "member_mean_abs_error": {m: float(np.abs(q[i] - y[i]).mean()) for m, q in preds.items()},
+            "member_auc": {m: case_auc(run_nos[i], y[i], q[i]) for m, q in preds.items()},
+            "week_mean_price": float(week_price[i]),
+            "on_share": float(share[i]),
+            "worst_units": {C.UNITS[u]: float(unit_error[u]) for u in np.argsort(-unit_error)[:3]},
+        }
+
+    return {
+        "by_error": [record(int(i)) for i in np.argsort(-error, kind="stable")[:n]],
+        "by_auc": [record(i) for i in sorted(auc, key=auc.get)[:n]],
+        "min_minority_share": MIN_MINORITY,
+        "n_cases_ranked_by_auc": len(eligible),
+    }
 
 
 def main() -> None:
