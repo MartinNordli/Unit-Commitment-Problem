@@ -29,6 +29,7 @@ OUT_DIR = C.PROJECT_ROOT / "reports" / "figures"
 SOURCES = {
     "interpret": C.RESULTS_DIR / "interpret__E009_hydraulic_be_global__f6ad7c7.json",
     "errors": C.RESULTS_DIR / "errors__lgbm_ucnet__57c9687.json",
+    "stress": C.RESULTS_DIR / "stress__lgbm_ucnet__3d108b7.json",
 }
 ENSEMBLE_OOF = C.ARTIFACTS_DIR / "oof" / "ensemble__lgbm_ucnet__all.parquet"
 
@@ -270,6 +271,39 @@ def worst_weeks(r: dict) -> plt.Figure:
     return fig
 
 
+PERTURBATION_LABELS = {
+    "scale_0.5": "Price and water\nvalue x 0.5",
+    "scale_2": "x 2",
+    "scale_4": "x 4",
+    "negative_cheapest": "Cheapest 10 %\nbelow -20",
+    "price_noise": "Price noise\n(10 %)",
+}
+
+
+def stress(r: dict) -> plt.Figure:
+    fig, ax = plt.subplots(figsize=(7.0, 3.4))
+    keys = list(r["perturbed"])
+    models = list(r["base"])
+    width = 0.26
+    x = np.arange(len(keys))
+    for i, m in enumerate(models):
+        base = r["base"][m]
+        delta = [r["perturbed"][k][m]["auc"] - base["auc"] for k in keys]
+        pos = x + (i - 1) * width
+        ax.bar(pos, delta, width, color=MODEL_COLORS[m], label=f"{MODEL_LABELS[m]}, base {base['auc']:.4f}")
+        for j, k in enumerate(keys):
+            folds = r["perturbed"][k][m]["auc_per_fold"]
+            d = [folds[f] - base["auc_per_fold"][f] for f in folds]
+            ax.scatter(np.full(len(d), pos[j]), d, s=5, color="0.2", zorder=3, lw=0)
+    ax.axhline(0, color="0.3", lw=0.8)
+    ax.set_xticks(x, [PERTURBATION_LABELS[k] for k in keys])
+    ax.set_ylabel("Change in micro ROC AUC")
+    ax.set_title("Stress tests on the validation years: bars all 8 years, dots single years\n(labels unchanged, one seed)")
+    ax.legend(fontsize=7.5, loc="lower left")
+    ax.grid(axis="y", alpha=0.3)
+    return fig
+
+
 FIGURES: dict[str, tuple[str, Callable[[dict], plt.Figure]]] = {
     "learning_curves": ("interpret", learning_curves),
     "group_importance": ("interpret", group_importance),
@@ -280,6 +314,7 @@ FIGURES: dict[str, tuple[str, Callable[[dict], plt.Figure]]] = {
     "auc_year_unit": ("errors", auc_year_unit),
     "auc_by_price_and_month": ("errors", auc_by_price_and_month),
     "worst_weeks": ("errors", worst_weeks),
+    "stress": ("stress", stress),
 }
 
 
