@@ -42,13 +42,15 @@ Eksperimentlogg: `experiments/ledger.md`.
 
 ## Gjeldende beste konfigurasjon
 - Prediktor: nøstet logit-ensemble E021a av E013 (vekt 0.40) og E019 ST-Net (0.60), `results/ensemble__lgbm_nb_stnet__all__41b6069.json`.
-  Nøstet OOF `all` 0.98584, bedre enn E014 (0.98254) i 7 av 8 år; dårligste år 2020 0.97653 (E014 0.96552). Innsendingsfil `ensemble__lgbm_nb_stnet__757679e.csv` (ST-Net trent på GPU), ikke lastet opp.
+  Nøstet OOF `all` 0.98584, bedre enn E014 (0.98254) i 7 av 8 år; dårligste år 2020 0.97653 (E014 0.96552). Innsendingsfil `ensemble__lgbm_nb_stnet__757679e.csv` (ST-Net trent på GPU), offentlig LB 0.98906 (E014 0.98845).
   Stresstest A008: mindre følsom enn E012 for negative priser og prisstøy.
 - E019 ST-Net (`experiments/configs/E019_stnet.yaml`, `models/stnet.py`): én token per (enhet, time), tidskonvolusjon per enhet, oppmerksomhet over enheter. OOF `all` 0.98199, seed-ensemble 0.98425; alene bedre enn E014.
   Om lag 80 min per seed på CPU (4 tråder) for alle data; tre seeds er nok (E022).
 - Forrige beste: E014 (E013 0.70 + E008 UC-Net 0.30), nøstet 0.98254, offentlig LB 0.98845. Notebookene er ikke bygget om ennå (de lager fortsatt E012 og E009).
+- E026 (`experiments/configs/E026_system_state.yaml`): E013 + andel lønnsomme timer og overløpspress for alle 9 verk (`sys_*`). OOF `all` 0.98118 (seed-ensemble 0.98161), gate 8/8 mot E013. Referanse for nye trekkhypoteser og kandidat for notebook 2.
+  I ensemble med ST-Net (E027) bare +0.00025 over E021a, under støy.
 - E013 (`experiments/configs/E013_neighbour_plants.yaml`): E009 + økonomi og overløpspress for kraftverkene rett over og under (`nb_*`).
-  OOF `all` 0.97919 (seed-ensemble 0.97966), `tuning` 0.97460. Referanse for nye trekkhypoteser. E000 (`all` 0.95415) er modellreferansen med frosne hyperparametre.
+  OOF `all` 0.97919 (seed-ensemble 0.97966), `tuning` 0.97460. E000 (`all` 0.95415) er modellreferansen med frosne hyperparametre.
 
 ## Støynivå
 - 0.00084: std av samlet OOF-AUC over 5 seeds for E000 på `tuning` (`results/E000_reference_lgbm__tuning__904f821.json`).
@@ -80,6 +82,7 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Sist oppdatert: 2026-10-23. Gren: `main` (lokalt, ikke pushet).
 - **Pågår: forbedringsrunden i `docs/improvement_plan.md`. Les den først.**
   Ferdig på GPU-clusteret: A006, A007, A008, E015, E018, E019, E020, E021, E022 (se ledger). Ny beste er E021a (E013 + ST-Net).
+  Runde 2 (etter LB 0.98906 for E021a): A009 (24 epoker er optimum for ST-Net), E023 og E024 forkastet, E025 under støy, E026 akseptert, E027 under støy (mennesket avgjør).
   Neste (mennesket velger): laste opp `ensemble__lgbm_nb_stnet__757679e.csv` som sanity check, velge notebook 1 og 2, og bygge notebookene om (ST-Net må inn i `build_notebooks.py`). Revisor for E013 gjenstår.
 - GPU-cluster: miljøet ligger på nodens lokale disk (`UV_PROJECT_ENVIRONMENT` i scratch), fordi filkvoten i `/cluster` er nesten full. Bruk `uv run --no-sync` og `PYTHONPATH=src` i worktrees.
 - Ferdig: fase 0-3, trekkhypotesene E001-E005 og E009, baselines (E006) og XGBoost (E007). Se `experiments/ledger.md`.
