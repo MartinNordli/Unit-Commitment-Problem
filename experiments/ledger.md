@@ -461,3 +461,10 @@ Maskin: Linux, NVIDIA H100 80GB, CUDA 13. Miljøet ligger på nodens lokale disk
 - Agent: orkestrator (Opus)
 - Formål: robusthet mot prisregimet i 2023-24 for den nye ensemblekandidaten, sammenlignbart med A004 for E012. ST-Net er en ny modellfamilie og må ikke reagere verre enn UC-Net på skalering og negative priser.
 - Metode: `python -m ucpred.stress --ensemble results/ensemble__lgbm_nb_stnet__all__41b6069.json` (seed 0, samme forstyrrelser som A004), kjørt fra grenen `exp/E019-stnet`.
+
+## E022 ST-Net med seeds 3, 4 og 5
+- Status: registrert
+- Agent: orkestrator (Opus)
+- Hypotese: ST-Net varierer lite mellom seeds (std 0.00027), men snittet av tre seeds er +0.0023 over én seed. Tre seeds til (seks totalt) gir mer, men mindre enn de første tre.
+- Formål: avgjøre hvor mange ST-Net-seeds notebooken bør bruke (om lag 80 min CPU per seed på 4 tråder).
+- Endring: bare config (`E022_stnet_seeds345.yaml` = E019 med ny exp_id), kjørt med `--seeds 3,4,5` slik at OOF-filen til E019 ikke overskrives. Blandes med E013 og E019 i den nøstede ensemble-prosedyren.
