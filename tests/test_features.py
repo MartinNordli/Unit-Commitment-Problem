@@ -180,3 +180,17 @@ def test_neighbour_features_read_the_plants_above_and_below(builder, static):
 
     expected = unit(base, "be_global_econ_frac", "Byrte_G1") * q_max("Byrte") / q_max("Lio")
     assert unit(f, "nb_up_release_frac", "Lio_G1") == pytest.approx(expected, rel=1e-5)
+
+
+def test_system_features_repeat_every_plants_state_on_all_units(builder, static):
+    w = builder.build(1, pd.Timestamp("2019-03-04", tz="UTC"))
+    base = FEATURE_SETS["hydraulic_be_global_neighbour"](w, static)
+    f = FEATURE_SETS["hydraulic_be_global_neighbour_system"](w, static)
+    assert set(base.names) <= set(f.names) and f.unit_hourly_names == base.unit_hourly_names
+    new = [n for n in f.unit_names if n.startswith("sys_")]
+    assert len(new) == 2 * len(C.PLANTS)
+    tokke = C.UNITS.index("Tokke_G1")
+    col = f.unit[:, f.unit_names.index("sys_econ_Tokke")]
+    assert np.all(col == base.unit[tokke, base.unit_names.index("be_global_econ_frac")])
+    vk = f.unit[:, f.unit_names.index("sys_overflow_Vesle_Kjela")]
+    assert np.all(vk == base.unit[C.UNITS.index("Vesle Kjela_G1"), base.unit_names.index("hyd_overflow_pressure")])

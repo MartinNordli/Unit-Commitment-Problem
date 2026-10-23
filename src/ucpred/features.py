@@ -399,6 +399,28 @@ def build_hydraulic_breakeven_neighbour(case: CaseWindow, static: StaticContext)
     return feats.extend(**neighbour_features(case, static, feats))
 
 
+def system_features(static: StaticContext, feats: CaseFeatures) -> dict[str, dict[str, np.ndarray]]:
+    """Break-even share and spill pressure of every plant, the same on every unit's rows (E026).
+
+    E013 gives a unit the plants directly above and below; these columns give the whole watercourse,
+    so the trees can learn links further than one step (as ST-Net does through attention over units).
+    Reads the ``hyd_*`` and ``be_global_*`` columns of ``feats``.
+    """
+    first_unit = {plant: C.UNITS.index(next(u for u in C.UNITS if C.UNIT_PLANT[u] == plant)) for plant in C.PLANTS}
+    econ, pressure = feats.unit_names.index("be_global_econ_frac"), feats.unit_names.index("hyd_overflow_pressure")
+    out = {}
+    for plant in C.PLANTS:
+        tag = plant.replace(" ", "_")
+        out[f"sys_econ_{tag}"] = np.full(C.N_UNITS, feats.unit[first_unit[plant], econ])
+        out[f"sys_overflow_{tag}"] = np.full(C.N_UNITS, feats.unit[first_unit[plant], pressure])
+    return {"unit": out}
+
+
+def build_hydraulic_breakeven_neighbour_system(case: CaseWindow, static: StaticContext) -> CaseFeatures:
+    feats = build_hydraulic_breakeven_neighbour(case, static)
+    return feats.extend(**system_features(static, feats))
+
+
 # Feature sets selectable from experiment configs (``features: <name>``).
 FEATURE_SETS = {
     "base": build_features,
@@ -408,4 +430,5 @@ FEATURE_SETS = {
     "be_both": partial(build_breakeven, conventions=("local", "global")),
     "hydraulic_be_global": partial(build_hydraulic_breakeven, conventions=("global",)),
     "hydraulic_be_global_neighbour": build_hydraulic_breakeven_neighbour,
+    "hydraulic_be_global_neighbour_system": build_hydraulic_breakeven_neighbour_system,
 }
