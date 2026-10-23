@@ -540,6 +540,10 @@ Utforskning uten tilpasning (OOF `all`, E013/E019/E021a per enhet): svakest i bl
 - Formål: A007 fant 24 epoker best av 6, 12 og 24 i alle folder, med indre AUC fortsatt stigende ved kanten av rutenettet. Sjekker 24, 36 og 48 på samme måte (budsjettet velges bare på det indre året).
 - Metode: `python -m ucpred.curves_nn --config experiments/configs/E019_stnet.yaml --seed 0 --epochs 24,36,48`.
 - Kostnad: CPU-tiden i notebooken skalerer med epokene (om lag 80 min per seed ved 24). Et lengre budsjett tas bare videre som egen hypotese, og da med færre seeds (E022: seeds betyr lite).
+- Status: ferdig (analyse, ingen gate)
+- Resultat: results/curves_nn__E019_stnet__f38710b.json (3369 s). Snitt over foldene (24 / 36 / 48 epoker): indre år 0.97954 / 0.97925 / 0.97904; indre trening 0.99408 / 0.99575 / 0.99671; ytre år (diagnostikk) 0.97646 / 0.97702 / 0.97637.
+  - 36 og 48 slår 24 på det indre året i 3 av 8 folder hver; 2021-folden (indre år 2020) faller mest med flere epoker (0.97099 til 0.96787).
+- Lærdom: optimum for ST-Net er flatt rundt 24 epoker. Flere epoker gir ingenting og ville doblet CPU-tiden; 24 beholdes.
 
 ## E023 ST-Net på E013-trekkene (nabo-kraftverk)
 - Status: registrert
@@ -549,6 +553,10 @@ Utforskning uten tilpasning (OOF `all`, E013/E019/E021a per enhet): svakest i bl
 - Forventet effekt: 0 til +0.002 OOF-AUC for ST-Net (E018 ga +0.0014 for UC-Net).
 - Endring: bare config (`features: hydraulic_be_global_neighbour`).
 - Notebook-kjøretid: uendret.
+- Status: forkastet (stop på tuning)
+- Tuning: results/E023_stnet_neighbour__tuning__bff7707.json (gren `exp/E023-stnet-neighbour`)  OOF = 0.97657, ΔOOF mot E019 = -0.00042 (stop); per fold 2018 -0.00100, 2020 -0.00234, 2022 +0.00194; seed-ensemble 0.98058 (E019 0.98009), std 0.00062
+  - Enheter: Songa_G1 +0.0032; Lio_G1 -0.0036, Kjela_G1 -0.0031.
+- Lærdom: ST-Net lærer koblingene mellom verkene selv gjennom oppmerksomheten over enhetene, så de ferdige nabo-størrelsene gir ingenting.
 
 ## E024 ST-Net med parvis rangeringstap (direkte mot micro-AUC)
 - Status: registrert
@@ -559,6 +567,9 @@ Utforskning uten tilpasning (OOF `all`, E013/E019/E021a per enhet): svakest i bl
 - Forventet effekt: -0.001 til +0.002 OOF-AUC.
 - Endring: `models/ucnet.py` (`train.pair_weight`, `train.pair_samples`): tap = BCE + aux + 0.5 · snitt av softplus(-(z_på - z_av)) over 16384 tilfeldige par per steg, trukket med en egen generator, så kjøringer uten tapet er bit-identiske med før. Verdiene settes på forhånd og tunes ikke.
 - Notebook-kjøretid: under +5 %.
+- Status: forkastet (stop på tuning)
+- Tuning: results/E024_stnet_pairwise__tuning__35e2ccb.json (gren `exp/E024-stnet-pairwise`)  OOF = 0.97664, ΔOOF mot E019 = -0.00034 (stop); per fold 2018 +0.00006, 2020 -0.00054, 2022 -0.00054; Δnivå -0.00011, Δtiming -0.00081; seed-ensemble 0.97987 (E019 0.98009)
+- Lærdom: det parvise tapet gir ingenting utover BCE. Kalibrerte sannsynligheter per time rangerer allerede godt på tvers av enheter og caser, så micro-AUC trenger ikke et eget rangeringsmål her.
 
 ## E025 Vekter per kraftverk for E013 + ST-Net
 - Status: registrert
@@ -567,6 +578,10 @@ Utforskning uten tilpasning (OOF `all`, E013/E019/E021a per enhet): svakest i bl
 - Referanse: E021a (`results/ensemble__lgbm_nb_stnet__all__41b6069.json`).
 - Forventet effekt: 0 til +0.0007 (E020 ga +0.0009 der medlemmene var mer ulike).
 - Endring: ingen kode (`--per-plant`).
+- Status: forkastet (under støy)
+- All: results/ensemble__lgbm_nb_stnet_plant__all__f38710b.json  nøstet OOF = 0.98604 mot E021a 0.98584 (+0.00021 < støy 0.00084), bedre i 7/8 folder (2015 -0.00055, ellers +0.00002 til +0.00053). Kjøretid 3284 s.
+  - ST-Net-vekt på alle folder: Tokke 0.8, Hogga 0.7, Vinje, Haukeli og Kjela 0.6, Songa 0.5, Lio 0.4, Vesle Kjela 0.2, Byrte 0.0.
+- Lærdom: vektene følger der medlemmene er sterke, men ST-Net er jevn nok over verkene til at én felles vekt holder.
 
 ## E026 Hele vassdragets tilstand for LightGBM
 - Status: registrert
