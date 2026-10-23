@@ -15,3 +15,5 @@ Filer som skal velges som endelige innleveringer må komme fra de korte notebook
 | `short_notebook_2__c8c14e7.csv` | `notebooks/short/Short notebook 2.ipynb` (byte-identisk med E009-filen) | c8c14e7 | 0,1,2 | 0.96295 (seed-ensemble 0.96365) | 2026-10-06 | 16aac7d7cdc26201 | 2026-10-06 (som E009-filen) | 0.97252 |
 | `E013_neighbour_plants__0ecb2f3.csv` | `experiments/configs/E013_neighbour_plants.yaml` | 0ecb2f3 | 0,1,2 | 0.97919 (seed-ensemble 0.97966) | 2026-10-23 | 160720e866cfad31 | | |
 | `ensemble__lgbm_nb_ucnet__0ecb2f3.csv` | `results/ensemble__lgbm_nb_ucnet__all__f714dc5.json` (E013 0.70, E008 0.30) | 0ecb2f3 | 0,1,2 per medlem | nøstet 0.98254 | 2026-10-23 | ef9d90689fbc24eb | 2026-10-23 | 0.98845 |
+| `E019_stnet__757679e.csv` | `experiments/configs/E019_stnet.yaml` (trent på GPU, H100) | 757679e (gren `exp/E019-stnet`) | 0,1,2 | 0.98199 (seed-ensemble 0.98425) | 2026-10-23 | ceea9ba02040fae6 | | |
+| `ensemble__lgbm_nb_stnet__757679e.csv` | `results/ensemble__lgbm_nb_stnet__all__41b6069.json` (E013 0.40, E019 0.60) | 757679e (gren `exp/E019-stnet`) | 0,1,2 per medlem | nøstet 0.98584 | 2026-10-23 | 0025d80f15f6f29b | | |
