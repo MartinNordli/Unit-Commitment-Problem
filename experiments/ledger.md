@@ -504,6 +504,7 @@ Maskin: Linux, NVIDIA H100 80GB, CUDA 13. Miljøet ligger på nodens lokale disk
   - Gate mot E014: ΔOOF +0.00329 > støy, 7/8 folder (pass). Dårligste fold 2020: 0.97653 (E014 0.96552).
 - (b) All: results/ensemble__lgbm_nb_stnet_ucnet3__all__41b6069.json  nøstet OOF = 0.98597 mot (a) 0.98584 (+0.00014, innen støy); bedre enn (a) i 6/8 folder, med utslag fra -0.00030 til +0.00039.
   - Vektene (E013/E019/E015) 0.35/0.50/0.15 på alle folder; UC-Net får 0.10-0.15 i hver nøstet fold. Kjøretid 3731 s.
+- Offentlig LB (sanity check, ikke beslutningsgrunnlag): `ensemble__lgbm_nb_stnet__757679e.csv` fikk 0.98906 mot 0.98845 for E014. LB stiger med 0.0006 og nøstet CV med 0.0033.
 - Beslutning og lærdom: (a) er ny beste prediktor. UC-Net som tredje medlem gir ikke målbar gevinst når ST-Net er med, og koster om lag 45 min CPU i notebooken (tre seeds med tre nett), så (b) velges ikke.
 
 ## A008 Stresstester for E021a (E013 + ST-Net)
