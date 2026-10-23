@@ -367,3 +367,17 @@ Tall hentes uendret fra `results/*.json`.
   - Dårligste fold 2020: 0.96130 (E009 0.94383). Std over seeds 0.00021; seed-ensemble 0.97966. Kjøretid 1188 s (x1.05), maks RAM 3.0 GB.
   - Alene over det nøstede ensemblet E012 (0.97847), uten nevralt nett.
 - Gate-beslutning: akseptert som ny beste LightGBM og referanse for neste trekkhypoteser. Revisor (fersk kontekst) er ikke kjørt ennå; sjekklisten er gått gjennom av orkestratoren (punkt 1, 2, 6 og 12 dekket av testene og undersøkelsen over).
+
+## E014 Nøstet logit-ensemble av E013 og UC-Net
+- Status: akseptert (bedre enn E012 i 8/8 folder)
+- Agent: orkestrator (Opus)
+- Hypotese: E013 tar igjen UC-Net på Tokke, men UC-Net feiler fortsatt ulikt på andre enheter, så blandingen slår E013 alene. Vekten på UC-Net blir lavere enn i E012.
+- Begrunnelse: E012 (gevinsten kom av at modellene feiler på ulike enheter) og E013 (LightGBM har tatt igjen UC-Nets fortrinn på Tokke).
+- Endring: ingen kode. `python -m ucpred.ensemble --name lgbm_nb_ucnet --view all --members E013_neighbour_plants E008_ucnet`, samme nøstede prosedyre og rutenett (steg 0.05) som E012. E008-filen har samme SHA256 som i E012.
+- Notebook-kjøretid: som notebook 1 i dag (samme to modellfamilier).
+- All: results/ensemble__lgbm_nb_ucnet__all__f714dc5.json  nøstet OOF = 0.98254 mot E012 0.97847 (+0.00407) og E013 seed-ensemble 0.97966.
+  - Per fold (E014 / E012 / E013): 2015 0.98622 / 0.98390 / 0.98321, 2016 0.98523 / 0.97977 / 0.98147, 2017 0.98604 / 0.98224 / 0.98398, 2018 0.97869 / 0.97540 / 0.97477,
+    2019 0.98343 / 0.98150 / 0.98024, 2020 0.96552 / 0.95938 / 0.96222, 2021 0.98387 / 0.97859 / 0.98208, 2022 0.98483 / 0.97956 / 0.98196.
+  - Vektene (E013/E008) blir 0.70/0.30 i hver eneste fold og på alle folder samlet (E012: 0.55/0.45).
+- Beslutning og lærdom: ny beste prediktor, bedre enn E012 og E013 i alle 8 år, også i dårligste år 2020. UC-Net bidrar fortsatt (+0.0029 over E013 alene), men mindre enn før, fordi LightGBM nå ser nabo-verkene selv.
+  Notebookene er ikke oppdatert; valget av innleveringer er menneskets.
