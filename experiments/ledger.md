@@ -337,3 +337,19 @@ Tall hentes uendret fra `results/*.json`.
 - Lærdom: UC-Net leser break-even-trekkene langt mer enn LightGBM (andel 0.35 mot 0.07 av attribusjonen uten enhetsidentitet), og ellers samme vannverdimargin. Det kan forklare hvorfor de to modellene feiler ulikt og utfyller hverandre i ensemblet.
   Nettet har lært at ukenivået til en enhet avhenger av nabo-verkene i vassdraget, uten å få topologien som input. Noe av dette er samme informasjon lest to steder: magasinet mellom to verk har én vannverdi, som er både `wv_down` for verket ovenfor og `wv_up` for verket nedenfor.
 - Observasjon fra utviklingen: UC-Nets standardisering gjør konstante kolonner om til en konstant rundt ±1, fordi float32-avrunding gir dem et lite standardavvik. Det er ufarlig for prediksjonene (samme konstant i trening og test) og endres ikke, siden det ville endret innsendingen.
+
+## E013 Nabo-kraftverkenes økonomi og overløpspress
+- Status: kjører
+- Agent: orkestrator (Opus), sekvensielt
+- Hypotese: En enhet trenger å vite hva kraftverkene rett over og under gjør. Tokke (430 MW) tar vannet fra Vinjevatn, som bare rommer 9,4 Mm3, og Vinje (300 MW) slipper alt sitt vann dit. Når Vinje kjører, må Tokke kjøre. LightGBM-radene for en enhet ser bare eget kraftverk, så denne koblingen må læres indirekte.
+- Begrunnelse:
+  - Per enhet har E009 AUC 0.924-0.948 på Tokke G1-G4 og 0.926 på Hogga, mot 0.986-0.990 og 0.965 for UC-Net (E008), som ser alle enheter samtidig. A005 viser at UC-Net leser nabo-verkene, og at Tokke og Vinje leser hverandre mest.
+  - Sjekk på hver 5. treningscase, uten modell: Tokkes ukentlige på-andel har Spearman 0.88 mot Vinjes. Vinjes andel timer over break-even har Spearman 0.30 mot den delen av Tokkes på-andel som Tokkes egen andel ikke forklarer (20 kvantilbøtter). For Hogga er tallet 0.42 for Tokke ovenfor.
+- Forventet effekt: +0.002 til +0.006 OOF-AUC for E009, mest på Tokke G1-G4 og Hogga. I ensemblet trolig mindre, siden UC-Net allerede dekker Tokke.
+- Endring: `topology.py` (`plant_below`, `plants_above`), `features.py` (`neighbour_features`, trekksett `hydraulic_be_global_neighbour` = E009 + 3 enhetstrekk + 3 enhet-time-trekk `nb_*`). Mengder fra verkene ovenfor regnes om til mottakerverkets slukeevne ved full drift (energiekvivalent ved startvolum, som `hyd_*`). Modellen er frosset lik E000.
+  - `nb_up_release_frac`: sum av (andel timer over break-even × slukeevne) for verkene ovenfor, delt på egen slukeevne.
+  - `nb_up_overflow_pressure`: overløpspresset til verkene ovenfor i samme enhet.
+  - `nb_down_econ_frac`: andel timer over break-even for verket under (-1 uten verk under).
+  - `nb_up_margin`, `nb_up_release_hour`, `nb_down_margin`: det samme per time (vektet margin ovenfor, slukeevneandel som er lønnsom denne timen ovenfor, margin under).
+- Referanse: E009, results/E009_hydraulic_be_global__tuning__9d854b9.json, seeds 0,1,2.
+- Notebook-kjøretid: estimert under +1 min (trekk) og om lag +15 % treningstid (6 nye av 45 kolonner).

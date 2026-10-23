@@ -182,6 +182,15 @@ class Topology:
             down = self.plants[nxt].downstream
         return path
 
+    def plant_below(self, plant: str) -> str | None:
+        """The first plant that receives this plant's discharge, None if it leaves the system."""
+        down = self.plants[plant].downstream
+        return self.first_plant_below.get(down) if down else None
+
+    def plants_above(self, plant: str) -> tuple[str, ...]:
+        """Plants whose discharge reaches ``plant`` before any other plant."""
+        return tuple(q for q in self.plants if self.plant_below(q) == plant)
+
     def catchment(self, plant: str) -> tuple[str, ...]:
         """Reservoirs whose water reaches ``plant`` first (the plant's own storage)."""
         return tuple(r for r, p in self.first_plant_below.items() if p == plant)

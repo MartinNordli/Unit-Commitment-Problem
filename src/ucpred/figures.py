@@ -97,6 +97,7 @@ GROUP_LABELS = {
     "reservoir": "Reservoir and inflow",
     "price_level": "Price level",
     "unit": "Unit identity",
+    "neighbour": "Neighbour plants (E013)",
 }
 N_DEPENDENCE_PANELS = 6
 N_WORST_PANELS = 3

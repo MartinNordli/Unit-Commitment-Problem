@@ -140,3 +140,43 @@ def test_hydraulic_be_global_combines_both_sets(builder, static):
     for name in both.unit_hourly_names:
         got = both.unit_hourly[:, :, both.unit_hourly_names.index(name)]
         np.testing.assert_array_equal(got, be.unit_hourly[:, :, be.unit_hourly_names.index(name)])
+
+
+def test_neighbour_features_read_the_plants_above_and_below(builder, static):
+    w = builder.build(1, pd.Timestamp("2019-02-01", tz="UTC"))
+    base = FEATURE_SETS["hydraulic_be_global"](w, static)
+    f = FEATURE_SETS["hydraulic_be_global_neighbour"](w, static)
+    n_u, n_uh = len(base.unit_names), len(base.unit_hourly_names)
+    assert f.unit_names[:n_u] == base.unit_names and f.unit_hourly_names[:n_uh] == base.unit_hourly_names
+    np.testing.assert_array_equal(f.unit[:, :n_u], base.unit)
+    np.testing.assert_array_equal(f.unit_hourly[:, :, :n_uh], base.unit_hourly)
+
+    def unit(feats, name, u):
+        return feats.unit[C.UNITS.index(u), feats.unit_names.index(name)]
+
+    def hourly(feats, name, u):
+        return feats.unit_hourly[C.UNITS.index(u), :, feats.unit_hourly_names.index(name)]
+
+    # Hogga is at the bottom, Byrte at the top of its branch.
+    assert unit(f, "nb_down_econ_frac", "Hogga_G1") == -1.0
+    assert unit(f, "nb_up_release_frac", "Byrte_G1") == 0.0
+    np.testing.assert_array_equal(hourly(f, "nb_up_margin", "Byrte_G1"), 0.0)
+    # Tokke's units share Vinje's and Haukeli's economics; Vinje sees Tokke below it.
+    for k in range(2, 5):
+        np.testing.assert_array_equal(hourly(f, "nb_up_margin", f"Tokke_G{k}"), hourly(f, "nb_up_margin", "Tokke_G1"))
+    np.testing.assert_array_equal(
+        hourly(f, "nb_down_margin", "Vinje_G2"), hourly(base, "be_global_margin", "Tokke_G1")
+    )
+    assert unit(f, "nb_down_econ_frac", "Vinje_G1") == unit(base, "be_global_econ_frac", "Tokke_G4")
+    # Lio is Byrte's only upstream plant, so the weighted upstream margin is Byrte's margin.
+    np.testing.assert_allclose(
+        hourly(f, "nb_up_margin", "Lio_G1"), hourly(base, "be_global_margin", "Byrte_G1"), rtol=1e-6
+    )
+    topo = static.topology
+    vol = {r: float(w.volume0[i]) for i, r in enumerate(static.schema.reservoirs)}
+
+    def q_max(plant):
+        return topo.plant_capacity(plant) / topo.energy_conversion(plant, vol[topo.plants[plant].primary_upstream])
+
+    expected = unit(base, "be_global_econ_frac", "Byrte_G1") * q_max("Byrte") / q_max("Lio")
+    assert unit(f, "nb_up_release_frac", "Lio_G1") == pytest.approx(expected, rel=1e-5)

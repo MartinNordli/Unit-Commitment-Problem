@@ -340,6 +340,65 @@ def build_hydraulic_breakeven(case: CaseWindow, static: StaticContext, conventio
     return feats
 
 
+def neighbour_features(
+    case: CaseWindow, static: StaticContext, feats: CaseFeatures
+) -> dict[str, dict[str, np.ndarray]]:
+    """Economics and spill pressure of the plants directly above and below each unit's plant.
+
+    A unit only sees its own plant's features, but its intake also receives what the plants above
+    release (Vinje fills Tokke's 9 Mm3 intake), and the plant below decides how fast the discharge
+    reservoir drains. Upstream quantities are converted to the receiving plant's full-capacity
+    discharge, so ``nb_up_release_frac`` = 1 means the plants above, running in every hour that
+    clears their break-even price, release as much as this plant can pass in a week.
+    Reads the ``hyd_*`` and ``be_global_*`` columns of ``feats``.
+    """
+    topo = static.topology
+    res_idx = {r: i for i, r in enumerate(static.schema.reservoirs)}
+    first_unit = {plant: C.UNITS.index(next(u for u in C.UNITS if C.UNIT_PLANT[u] == plant)) for plant in topo.plants}
+
+    def q_max(plant: str) -> float:
+        conv = topo.energy_conversion(plant, float(case.volume0[res_idx[topo.plants[plant].primary_upstream]]))
+        return topo.plant_capacity(plant) / max(conv, 1e-6)
+
+    def unit_col(name: str, plant: str) -> float:
+        return float(feats.unit[first_unit[plant], feats.unit_names.index(name)])
+
+    def hourly_col(name: str, plant: str) -> np.ndarray:
+        return feats.unit_hourly[first_unit[plant], :, feats.unit_hourly_names.index(name)]
+
+    per_plant = {}
+    for plant in topo.plants:
+        above = topo.plants_above(plant)
+        below = topo.plant_below(plant)
+        share = {q: q_max(q) / q_max(plant) for q in above}
+        total = sum(share.values())
+        margins = {q: hourly_col("be_global_margin", q) for q in above}
+        per_plant[plant] = {
+            "unit": {
+                "nb_up_release_frac": sum(share[q] * unit_col("be_global_econ_frac", q) for q in above),
+                "nb_up_overflow_pressure": sum(share[q] * unit_col("hyd_overflow_pressure", q) for q in above),
+                "nb_down_econ_frac": unit_col("be_global_econ_frac", below) if below else -1.0,
+            },
+            "unit_hourly": {
+                "nb_up_margin": sum(share[q] * margins[q] for q in above) / total if above else np.zeros(C.N_HOURS),
+                "nb_up_release_hour": sum(share[q] * (margins[q] > 0) for q in above) + np.zeros(C.N_HOURS),
+                "nb_down_margin": hourly_col("be_global_margin", below) if below else np.zeros(C.N_HOURS),
+            },
+        }
+    return {
+        kind: {
+            name: np.stack([per_plant[C.UNIT_PLANT[u]][kind][name] for u in C.UNITS])
+            for name in per_plant["Hogga"][kind]
+        }
+        for kind in ("unit", "unit_hourly")
+    }
+
+
+def build_hydraulic_breakeven_neighbour(case: CaseWindow, static: StaticContext) -> CaseFeatures:
+    feats = build_hydraulic_breakeven(case, static, ("global",))
+    return feats.extend(**neighbour_features(case, static, feats))
+
+
 # Feature sets selectable from experiment configs (``features: <name>``).
 FEATURE_SETS = {
     "base": build_features,
@@ -348,4 +407,5 @@ FEATURE_SETS = {
     "be_global": partial(build_breakeven, conventions=("global",)),
     "be_both": partial(build_breakeven, conventions=("local", "global")),
     "hydraulic_be_global": partial(build_hydraulic_breakeven, conventions=("global",)),
+    "hydraulic_be_global_neighbour": build_hydraulic_breakeven_neighbour,
 }
