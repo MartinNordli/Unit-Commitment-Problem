@@ -1,0 +1,121 @@
+{
+  "exp_id": "E015_ucnet_bags",
+  "commit": "5bfd8a2",
+  "config_hash": "2948e5733449",
+  "config": {
+    "exp_id": "E015_ucnet_bags",
+    "description": "E008 on the GPU with three nets per seed (seeds seed, seed + 1000, seed + 2000), probabilities averaged.",
+    "features": "hydraulic_be_global",
+    "n_threads": 4,
+    "model": {
+      "type": "ucnet",
+      "device": "cuda",
+      "arch": {
+        "d": 96,
+        "n_blocks": 5,
+        "n_attn": 2,
+        "heads": 4,
+        "dropout": 0.1,
+        "ordinal": true
+      },
+      "train": {
+        "epochs": 24,
+        "bags": 3,
+        "batch_size": 32,
+        "lr": 0.001,
+        "weight_decay": 0.01,
+        "ema_decay": 0.995,
+        "aux_weight": 0.3,
+        "input_noise": 0.0,
+        "grad_clip": 1.0
+      }
+    }
+  },
+  "folds": "tuning",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "label_control": false,
+  "fold_sizes": {
+    "2018": {
+      "n_train": 2543,
+      "n_val": 365
+    },
+    "2020": {
+      "n_train": 2542,
+      "n_val": 366
+    },
+    "2022": {
+      "n_train": 2550,
+      "n_val": 365
+    }
+  },
+  "auc_per_fold": {
+    "2018": 0.9680535889833984,
+    "2020": 0.93943283195705,
+    "2022": 0.9645711572174074
+  },
+  "auc_per_fold_per_seed": {
+    "2018": [
+      0.9677673749081064,
+      0.9686696973621579,
+      0.9677236946799312
+    ],
+    "2020": [
+      0.940244909387602,
+      0.9390731099754698,
+      0.9389804765080783
+    ],
+    "2022": [
+      0.9628153565171225,
+      0.9662338358292679,
+      0.964664279305832
+    ]
+  },
+  "oof_auc": 0.9601999615579327,
+  "oof_auc_std_over_seeds": 0.0004167416230745485,
+  "oof_auc_per_seed": [
+    0.9596889600498578,
+    0.9607097622621532,
+    0.9602011623617871
+  ],
+  "oof_auc_seed_ensemble": 0.9627532210497382,
+  "mean": 0.9573525260526186,
+  "std": 0.012750644692465915,
+  "worst_fold": {
+    "name": "2020",
+    "auc": 0.93943283195705
+  },
+  "diagnostics": {
+    "per_unit": {
+      "Hogga_G1": 0.9746604290692438,
+      "Tokke_G1": 0.9891047434275566,
+      "Tokke_G2": 0.982284786100597,
+      "Tokke_G3": 0.992181712818016,
+      "Tokke_G4": 0.9868738727565689,
+      "Lio_G1": 0.8931538077774254,
+      "Byrte_G1": 0.9722808081990885,
+      "Vinje_G1": 0.9836259850176038,
+      "Vinje_G2": 0.9772727002811327,
+      "Vinje_G3": 0.9557256689342452,
+      "Haukeli_G1": 0.9213648115078441,
+      "Songa_G1": 0.9343820064328959,
+      "Kjela_G1": 0.9167493347628967,
+      "Vesle Kjela_G1": 0.9186047100799957
+    },
+    "per_year": {
+      "2018": 0.9695105076472554,
+      "2020": 0.9435147999620013,
+      "2022": 0.9670638403384875
+    },
+    "level_auc": 0.9366736930243965,
+    "timing_auc": 0.9436112472348405
+  },
+  "runtime_s": 1298.0,
+  "feature_time_s": 8.9,
+  "max_rss_gb": 2.954,
+  "n_threads": 4,
+  "finished_at": "2026-10-23T11:59:00+00:00"
+}
