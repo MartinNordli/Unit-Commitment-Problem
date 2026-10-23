@@ -439,3 +439,9 @@ Maskin: Linux, NVIDIA H100 80GB, CUDA 13. Miljøet ligger på nodens lokale disk
 - Endring: `ensemble.py` (`--per-plant`: start i beste felles vekt, koordinatvis søk per verk på micro-AUC over alle rader, rutenett 0.1, to runder; vektene er (medlem, enhet), delt innen verk), `blend` tar (k, 14)-vekter. Fortsatt nøstet over harness-foldene.
   9 frie vekter mot om lag 6 millioner rader per tilpasning; den nøstede scoren viser om de overtilpasses.
 - Notebook-kjøretid: ingen endring.
+
+## A007 Læringskurver for ST-Net (E019) med indre valideringsår
+- Status: registrert
+- Agent: orkestrator (Opus)
+- Formål: A006 viste at UC-Net overtilpasser lett ved 24 epoker. ST-Net bruker samme oppskrift, og CPU-tiden i notebooken er om lag 80 min per seed ved 24 epoker, så et kortere budsjett er både et robusthets- og et kostnadsspørsmål.
+- Metode: som A006, `python -m ucpred.curves_nn --config experiments/configs/E019_stnet.yaml --seed 0 --epochs 6,12,24` (gren `exp/A007-stnet-curves`). Budsjettet velges bare på det indre året.
