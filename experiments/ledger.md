@@ -390,6 +390,9 @@ Maskin: Linux, NVIDIA H100 80GB, CUDA 13. Miljøet ligger på nodens lokale disk
   CPU-prediksjonene er bit-identiske med før (sjekket mot koden på `main` med støy på input), så notebook 1 er bygget på nytt uten endret utfil.
   Én epoke tar om lag 1,5 s på GPU mot 11,5 s på CPU.
 - GPU-referanse: `experiments/configs/E008_ucnet_cuda.yaml` er E008 uendret med `device: cuda`. GPU-tall er ikke bit-identiske med CPU, så UC-Net-varianter på GPU sammenlignes mot denne.
+  - Tuning: results/E008_ucnet_cuda__tuning__3d2621f.json (gren `infra/ucnet-gpu`)  OOF = 0.95223 (E008 på CPU 0.95272), std over seeds 0.00216, seed-ensemble 0.95957
+  - All:    results/E008_ucnet_cuda__all__3d2621f.json  OOF = 0.95883 (E008 på CPU 0.95893), std 0.00052, seed-ensemble 0.96393 (CPU 0.96404). GPU og CPU gir altså samme kvalitet.
+- Reproduksjon: results/E013_neighbour_plants__all__b4462a4.json  OOF = 0.97919, alle 24 fold-AUC bit-identiske med results/E013_neighbour_plants__all__43f56e3.json (macOS), og OOF-filen har samme SHA256 (`e74b87a0…`) som E014 brukte. LightGBM-resultatene er plattformuavhengige. Kjøretid 3430 s på en delt node.
 
 ## A006 Læringskurver for UC-Net med indre valideringsår
 - Status: kjører
@@ -398,6 +401,11 @@ Maskin: Linux, NVIDIA H100 80GB, CUDA 13. Miljøet ligger på nodens lokale disk
 - Metode: `python -m ucpred.curves_nn --config experiments/configs/E008_ucnet_cuda.yaml --seed 0 --epochs 12,24,48,96`.
   I hver `all`-fold holdes året før valideringsåret (2016 for 2015-folden) ute av treningscasene med samme 7 dagers purge. Nettet trenes på resten én gang per epokebudsjett (cosinus-planen avhenger av budsjettet), og EMA-nettet scores etter hver epoke på det indre året, et like stort utvalg indre treningscaser og det ytre valideringsåret.
   Bare det indre året kan brukes til å velge budsjett; det ytre året rapporteres som diagnostikk, som i A002.
+- Status: ferdig (analyse, ingen gate)
+- Resultat: results/curves_nn__E008_ucnet_cuda__98d89ef.json (gren `exp/A006-ucnet-curves`, 3880 s).
+  - Snitt over foldene ved slutten av hvert budsjett (12 / 24 / 48 / 96 epoker): indre år 0.95538 / 0.95384 / 0.95116 / 0.94716; indre trening 0.99231 / 0.99581 / 0.99819 / 0.99954; ytre år (diagnostikk) 0.95273 / 0.95230 / 0.95079 / 0.94747.
+  - 12 epoker slår 24 på det indre året i 6 av 8 folder; 48 og 96 slår 24 i ingen. I 96-epokers-kjøringen topper det indre året ved epoke 9-14 i 6 av 8 folder.
+- Lærdom: UC-Net overtilpasser lett ved 24 epoker: trenings-AUC går mot 1 og indre AUC faller jevnt med flere epoker. Effekten ved 24 er liten (0.0015 på indre år mot 12 epoker), men retningen er entydig. Gapet mellom trening og validering er stort for alle budsjett, så som for LightGBM (A002) er det ukenivået i nye år som er vanskelig.
 
 ## E015 Flere UC-Net-nett per seed (bagging)
 - Status: registrert
@@ -408,6 +416,12 @@ Maskin: Linux, NVIDIA H100 80GB, CUDA 13. Miljøet ligger på nodens lokale disk
 - Forventet effekt: +0.002 til +0.004 OOF-AUC (snitt over seeds) for UC-Net, mindre i seed-ensemblet; lavere std over seeds.
 - Endring: bare config (`train.bags: 3`).
 - Notebook-kjøretid: UC-Net-delen ×3 på CPU (om lag 15 min per seed på M4).
+- Status: akseptert (gate 8/8 mot GPU-referansen)
+- Tuning: results/E015_ucnet_bags__tuning__5bfd8a2.json  OOF = 0.96020, ΔOOF mot E008_ucnet_cuda = +0.00797 (to gate), 3/3 folder; std over seeds 0.00042 (referanse 0.00216); seed-ensemble 0.96275 (0.95957)
+- Gate:   results/E015_ucnet_bags__all__5bfd8a2.json  OOF = 0.96461, ΔOOF = +0.00578, 8/8 folder bedre (pass)
+  - Per fold: 2015 +0.00506, 2016 +0.00487, 2017 +0.00486, 2018 +0.00516, 2019 +0.00274, 2020 +0.01039, 2021 +0.00376, 2022 +0.00776
+  - Std over seeds 0.00041; seed-ensemble 0.96645 mot 0.96393. Kjøretid 3048 s (delt GPU).
+- Beslutning og lærdom: tre nett per seed gjør UC-Net både bedre og mye stabilere. Mest av gevinsten per seed er snitteffekt, men også seed-ensemblet (9 mot 3 nett) stiger med 0.0025, så variansen var en reell svakhet.
 
 ## E018 UC-Net på E013-trekkene (nabo-kraftverk)
 - Status: registrert
@@ -418,6 +432,12 @@ Maskin: Linux, NVIDIA H100 80GB, CUDA 13. Miljøet ligger på nodens lokale disk
 - Forventet effekt: 0 til +0.003 OOF-AUC for UC-Net.
 - Endring: bare config (`features: hydraulic_be_global_neighbour`).
 - Notebook-kjøretid: uendret.
+- Status: består gate formelt (6/8), liten gevinst; ikke tatt videre siden ST-Net (E019) erstatter UC-Net
+- Tuning: results/E018_ucnet_neighbour__tuning__3528ca7.json  OOF = 0.95476, ΔOOF mot E008_ucnet_cuda = +0.00253 (to gate), 3/3 folder; seed-ensemble 0.96179 (0.95957)
+- Gate:   results/E018_ucnet_neighbour__all__3528ca7.json  OOF = 0.96019, ΔOOF = +0.00136, 6/8 folder bedre (pass)
+  - Per fold: 2015 +0.00086, 2016 -0.00005, 2017 +0.00227, 2018 +0.00091, 2019 +0.00018, 2020 +0.00257, 2021 -0.00134, 2022 +0.00419
+  - Enheter: Kjela_G1 +0.0150; Songa_G1 -0.0106. Seed-ensemble 0.96521 (0.96393).
+- Lærdom: UC-Net har allerede det meste av nabo-informasjonen; de ferdige `nb_*`-størrelsene gir bare om lag en tidel av det de ga LightGBM.
 
 ## E019 Enhetstoken-nett (romlig-tidsmessig Transformer over enheter og timer)
 - Status: registrert
@@ -427,7 +447,21 @@ Maskin: Linux, NVIDIA H100 80GB, CUDA 13. Miljøet ligger på nodens lokale disk
 - Referanse: E008_ucnet_cuda (som tredje modellfamilie i ensemblet sammenlignes den også mot E014).
 - Forventet effekt: på nivå med UC-Net alene (±0.005), bedre på de små verkene, og lav nok korrelasjon med E013 til å løfte ensemblet.
 - Endring: `models/stnet.py` (modelltype `stnet`), samme treningsoppskrift som UC-Net (AdamW, cosinus, EMA, 24 epoker, aux-hode, prioritetsstruktur). Arkitekturen settes på forhånd og tunes ikke mot validering.
-- Notebook-kjøretid: måles; må holde seg innenfor budsjettet på CPU.
+  d=64, 4 blokker (dilatert konvolusjon over tid med FiLM + oppmerksomhet over enheter med lært 14×14-bias), ett Transformer-lag over uka per enhet, 4 hoder, dropout 0.1; 278 k parametre. Trekksett E009.
+- Notebook-kjøretid: målt på CPU med 4 tråder på en delt node: om lag 80 min per seed for alle 2922 caser og 24 epoker (UC-Net 9 min på samme node). Tre seeds blir om lag 4 t, innenfor budsjettet på 6 t, men mye.
+- Status: akseptert (gate 8/8 mot UC-Net og 6/8 mot E013)
+- Tuning: results/E019_stnet__tuning__eb24854.json  OOF = 0.97699, ΔOOF mot E008_ucnet_cuda = +0.02476, 3/3 folder (2018 +0.01440, 2020 +0.04087, 2022 +0.02186); mot E013 +0.00239, 2/3 folder
+  - Std over seeds 0.00023; seed-ensemble 0.98009. Nivå-AUC 0.95587, timing-AUC 0.94665.
+  - Enheter mot UC-Net: Vesle Kjela +0.0693, Kjela +0.0591, Lio +0.0536 (de små verkene, som hypotesen pekte ut); Tokke +0.001 til +0.003.
+- Tilfeldig-etikett-kontroll: results/E019_stnet__labelcontrol__tuning__eb24854.json  OOF = 0.57814; folder 2018: 0.6044, 2020: 0.6211, 2022: 0.5679; per enhet 0.309 (Haukeli) til 0.634 (Vinje G3).
+  - Høyere enn E000 (0.541) og E008 (0.540). Revisoren viste at en modell uten trekk som bare predikerer treningssnittet per enhet og ukestime gir 0.6232, 0.5990 og 0.5896 på de samme foldene, så kontrollen ligger på eller under det stokkede etiketter alene gir. Delte vekter over enheter overfører et felles døgnmønster til verk med motsatt mønster (Haukeli under 0.5). Ingen tegn til lekkasje.
+- Revisor (fersk kontekst, 2026-10-23): GODKJENT, punkt 1-13. Sjekket empirisk at ingen reshape blander caser (endring av én case endrer ikke de andre, gradient mellom caser 0.0) og at GPU-treningen er deterministisk.
+  Punkt 12 (+0.025 mot UC-Net) undersøkt: gevinsten er jevn over foldene, hver seed slår hver UC-Net-seed i hver fold, og ST-Net når LightGBM-nivå på de små verkene, ikke over. Merknad: notebook 1 var ikke bygget på nytt etter omskrivingen av prioritetsstrukturen; rettet i 26a4e0b.
+- Gate:   results/E019_stnet__all__eb24854.json  OOF = 0.98199, seed-ensemble 0.98425, std over seeds 0.00027
+  - Mot E008_ucnet_cuda: ΔOOF +0.02316, 8/8 folder (pass). Per fold: 2015 +0.02072, 2016 +0.02855, 2017 +0.02232, 2018 +0.01440, 2019 +0.01410, 2020 +0.04087, 2021 +0.02238, 2022 +0.02186
+  - Mot E013 (results/E013_neighbour_plants__all__b4462a4.json): ΔOOF +0.00280, 6/8 folder (pass). Per fold: 2015 -0.00061, 2016 +0.00510, 2017 +0.00323, 2018 +0.00303, 2019 +0.00525, 2020 +0.00862, 2021 +0.00243, 2022 -0.00252. Haukeli_G1 +0.0363, Hogga_G1 +0.0099; Byrte_G1 -0.0043.
+  - Dårligste fold 2020: 0.96991 (E013 0.96130). Nivå-AUC 0.96529, timing-AUC 0.94029. Kjøretid 3181 s (delt GPU), maks RAM 3.0 GB.
+- Beslutning og lærdom: ST-Net alene (seed-ensemble 0.98425) slår det nøstede ensemblet E014 (0.98254). Å gi hver enhet sin egen token, med delte vekter og oppmerksomhet over enheter, fjerner UC-Nets svakhet på de små verkene og beholder styrken på Tokke.
 
 ## E020 Ensemblevekter per kraftverk
 - Status: registrert
@@ -445,6 +479,10 @@ Maskin: Linux, NVIDIA H100 80GB, CUDA 13. Miljøet ligger på nodens lokale disk
 - Agent: orkestrator (Opus)
 - Formål: A006 viste at UC-Net overtilpasser lett ved 24 epoker. ST-Net bruker samme oppskrift, og CPU-tiden i notebooken er om lag 80 min per seed ved 24 epoker, så et kortere budsjett er både et robusthets- og et kostnadsspørsmål.
 - Metode: som A006, `python -m ucpred.curves_nn --config experiments/configs/E019_stnet.yaml --seed 0 --epochs 6,12,24` (gren `exp/A007-stnet-curves`). Budsjettet velges bare på det indre året.
+- Status: ferdig (analyse, ingen gate)
+- Resultat: results/curves_nn__E019_stnet__9a58b87.json (1480 s). Snitt over foldene (6 / 12 / 24 epoker): indre år 0.95711 / 0.97636 / 0.97954; indre trening 0.97211 / 0.98951 / 0.99408; ytre år (diagnostikk) 0.95633 / 0.97391 / 0.97646.
+  - 24 epoker er best på det indre året i alle 8 folder.
+- Lærdom: ST-Net overtilpasser ikke ved 24 epoker, i motsetning til UC-Net (A006); trenings-AUC er lavere enn for UC-Net ved samme budsjett (0.994 mot 0.996). 24 beholdes, så CPU-tiden kan ikke halveres med færre epoker. Om flere enn 24 epoker hjelper, er ikke testet (kanten av rutenettet), men det ville doblet CPU-tiden.
 
 ## E021 Nøstet logit-ensemble av E013 og ST-Net (E019), med og uten UC-Net (E015)
 - Status: registrert
@@ -455,6 +493,9 @@ Maskin: Linux, NVIDIA H100 80GB, CUDA 13. Miljøet ligger på nodens lokale disk
 - Varianter, bestemt før kjøring: (a) E013 + E019, (b) E013 + E019 + E015. Samme nøstede prosedyre og rutenett (steg 0.05) som E012 og E014.
 - Forventet effekt: (a) +0.002 til +0.004 nøstet mot E014; (b) innen støy av (a).
 - Merk: E019 og E015 er trent på GPU. Notebooken trener på CPU, som gir statistisk like, men ikke bit-identiske modeller (E008 GPU 0.95883 mot CPU 0.95893 på `all`).
+- (a) All: results/ensemble__lgbm_nb_stnet__all__41b6069.json  nøstet OOF = 0.98584 mot E014 0.98254 (+0.00329), E019 seed-ensemble 0.98425 og E013 0.97966
+  - Per fold (E021a / E014): 2015 0.98653 / 0.98622, 2016 0.98894 / 0.98523, 2017 0.98924 / 0.98604, 2018 0.98193 / 0.97869, 2019 0.98698 / 0.98343, 2020 0.97653 / 0.96552, 2021 0.98759 / 0.98387, 2022 0.98445 / 0.98483
+  - Bedre enn E014 i 7 av 8 folder (2022 -0.00038, innen støy). Vektene (E013/E019) 0.40/0.60 i 7 folder og 0.45/0.55 i 2019; 0.40/0.60 på alle folder.
 
 ## A008 Stresstester for E021a (E013 + ST-Net)
 - Status: registrert
