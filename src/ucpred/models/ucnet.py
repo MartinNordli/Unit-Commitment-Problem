@@ -72,6 +72,19 @@ class Standardizer:
         return np.clip((x - self.mean) / self.std, -self.clip, self.clip).astype(np.float32)
 
 
+def priority_pairs() -> list[tuple[int, int]]:
+    idx = {u: i for i, u in enumerate(C.UNITS)}
+    return [(idx[a], idx[b]) for a, b in PRIORITY]
+
+
+def priority_structure(raw: torch.Tensor, pairs: list[tuple[int, int]]) -> torch.Tensor:
+    """Raw logits (B, 14, T) to logits where a lower-priority unit never exceeds the unit before it."""
+    z = list(raw.unbind(dim=1))
+    for parent, child in pairs:
+        z[child] = z[parent] - F.softplus(z[child])
+    return torch.stack(z, dim=1)
+
+
 class FiLMBlock(nn.Module):
     def __init__(self, d: int, dilation: int, dropout: float):
         super().__init__()
@@ -115,17 +128,11 @@ class UCNet(nn.Module):
         self.head = nn.Linear(d, C.N_UNITS)
         self.level_head = nn.Sequential(nn.Linear(2 * d, d), nn.GELU(), nn.Linear(d, C.N_UNITS))
         self.ordinal = ordinal
-        idx = {u: i for i, u in enumerate(C.UNITS)}
-        self.pairs = [(idx[a], idx[b]) for a, b in PRIORITY]
+        self.pairs = priority_pairs()
 
     def _structure(self, raw: torch.Tensor) -> torch.Tensor:
         """Turn raw logits (B, 14, T) into logits that respect the unit priority."""
-        if not self.ordinal:
-            return raw
-        z = list(raw.unbind(dim=1))
-        for parent, child in self.pairs:
-            z[child] = z[parent] - F.softplus(z[child])
-        return torch.stack(z, dim=1)
+        return priority_structure(raw, self.pairs) if self.ordinal else raw
 
     def forward(self, seq: torch.Tensor, static: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         s = self.static_mlp(static)
@@ -171,6 +178,7 @@ class UCNetModel:
         torch.set_num_threads(self.n_threads)
         torch.manual_seed(seed)
         np.random.seed(seed)
+        self.n_hourly = len(train.features[0].hourly_names)
         seq, static = case_arrays(train.features)
         self.seq_scaler = Standardizer().fit(seq)
         self.static_scaler = Standardizer().fit(static)
@@ -180,10 +188,13 @@ class UCNetModel:
         self.nets = [self._fit_one(X_seq, X_static, Y, seed + 1000 * j, j, on_epoch) for j in range(bags)]
         return self
 
+    def _make_net(self, c_seq: int, c_static: int) -> nn.Module:
+        return UCNet(c_seq, c_static, **self.arch)
+
     def _fit_one(self, X_seq, X_static, Y, seed: int, bag: int, on_epoch) -> nn.Module:
         cfg = self.train_cfg
         torch.manual_seed(seed)
-        net = UCNet(X_seq.shape[-1], X_static.shape[-1], **self.arch).to(self.device)
+        net = self._make_net(X_seq.shape[-1], X_static.shape[-1]).to(self.device)
         ema = AveragedModel(net, multi_avg_fn=get_ema_multi_avg_fn(float(cfg.get("ema_decay", 0.999))))
         lr, weight_decay = float(cfg.get("lr", 1e-3)), float(cfg.get("weight_decay", 1e-2))
         opt = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=weight_decay)

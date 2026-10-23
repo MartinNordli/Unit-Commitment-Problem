@@ -86,3 +86,33 @@ def test_fit_predict_deterministic_on_cuda(small):
         for _ in range(2)
     ]
     np.testing.assert_array_equal(preds[0], preds[1])
+
+
+def test_stnet_respects_priority_and_reads_each_unit(small):
+    from ucpred.models.stnet import STNet
+
+    torch.manual_seed(0)
+    n_h, c_uh, c_u = 7, 3, 5
+    net = STNet(n_h, c_uh, c_u, d=16, n_blocks=2, n_attn=1, heads=2).eval()
+    seq, static = torch.randn(3, C.N_HOURS, n_h + C.N_UNITS * c_uh) * 3, torch.randn(3, C.N_UNITS * c_u) * 3
+    logits, level = net(seq, static)
+    assert logits.shape == (3, C.N_UNITS, C.N_HOURS) and level.shape == (3, C.N_UNITS)
+    idx = {u: i for i, u in enumerate(C.UNITS)}
+    for a, b in PRIORITY:
+        assert (logits[:, idx[a]] >= logits[:, idx[b]]).all()
+    # The static block of unit 13 must reach that unit's logits (layout check).
+    bumped = static.clone()
+    bumped[:, 13 * c_u : 14 * c_u] += 5
+    assert not torch.allclose(net(seq, bumped)[0][:, 13], logits[:, 13])
+
+
+def test_stnet_model_fits_and_is_deterministic(small):
+    cfg = {
+        "type": "stnet",
+        "arch": {"d": 16, "n_blocks": 2, "n_attn": 1, "heads": 2},
+        "train": {"epochs": 1, "batch_size": 8},
+    }
+    train, val = small.subset(np.arange(30)), small.subset(np.arange(30, 40))
+    preds = [build_model(cfg, 2).fit(train, seed=2).predict(val) for _ in range(2)]
+    assert preds[0].shape == (10, C.N_UNITS, C.N_HOURS) and np.isfinite(preds[0]).all()
+    np.testing.assert_array_equal(preds[0], preds[1])
