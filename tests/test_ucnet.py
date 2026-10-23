@@ -59,3 +59,30 @@ def test_e008_config_builds_a_valid_net():
     net = UCNet(10, 6, **cfg["model"]["arch"]).eval()
     logits, level = net(torch.randn(2, C.N_HOURS, 10), torch.randn(2, 6))
     assert logits.shape == (2, C.N_UNITS, C.N_HOURS) and level.shape == (2, C.N_UNITS)
+
+
+def test_bags_average_the_member_nets(small):
+    train, val = small.subset(np.arange(30)), small.subset(np.arange(30, 40))
+    bagged = build_model({**TINY, "train": {**TINY["train"], "bags": 2}}, 2).fit(train, seed=3)
+    assert len(bagged.nets) == 2
+    single = build_model(TINY, 2).fit(train, seed=3)
+    np.testing.assert_array_equal(bagged._predict_nets(bagged.nets[:1], val), single.predict(val))
+    members = [bagged._predict_nets([net], val).astype(np.float64) for net in bagged.nets]
+    np.testing.assert_allclose(bagged.predict(val), np.mean(members, axis=0), rtol=1e-6)
+
+
+def test_on_epoch_reports_every_epoch_of_every_bag(small):
+    seen = []
+    model = build_model({**TINY, "train": {**TINY["train"], "bags": 2}}, 2)
+    model.fit(small.subset(np.arange(30)), seed=1, on_epoch=lambda b, e, predict: seen.append((b, e)))
+    assert seen == [(0, 1), (0, 2), (1, 1), (1, 2)]
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="needs a CUDA device")
+def test_fit_predict_deterministic_on_cuda(small):
+    cfg = {**TINY, "device": "cuda"}
+    preds = [
+        build_model(cfg, 2).fit(small.subset(np.arange(30)), seed=3).predict(small.subset(np.arange(30, 40)))
+        for _ in range(2)
+    ]
+    np.testing.assert_array_equal(preds[0], preds[1])
