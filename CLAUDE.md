@@ -41,8 +41,12 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Aldri tankestrek (em dash) i tekst.
 
 ## Gjeldende beste konfigurasjon
-- Prediktor: nøstet logit-ensemble E014 av E013 (vekt 0.70) og E008 UC-Net (0.30), `results/ensemble__lgbm_nb_ucnet__all__f714dc5.json`.
-  Nøstet OOF `all` 0.98254, bedre enn E012 (0.97847) og E013 i alle 8 år. Innsendingsfil `ensemble__lgbm_nb_ucnet__0ecb2f3.csv` fra `ucpred.submit`, offentlig LB 0.98845. Notebookene er ikke bygget om ennå (de lager fortsatt E012 og E009).
+- Prediktor: nøstet logit-ensemble E021a av E013 (vekt 0.40) og E019 ST-Net (0.60), `results/ensemble__lgbm_nb_stnet__all__41b6069.json`.
+  Nøstet OOF `all` 0.98584, bedre enn E014 (0.98254) i 7 av 8 år; dårligste år 2020 0.97653 (E014 0.96552). Innsendingsfil `ensemble__lgbm_nb_stnet__757679e.csv` (ST-Net trent på GPU), ikke lastet opp.
+  Stresstest A008: mindre følsom enn E012 for negative priser og prisstøy.
+- E019 ST-Net (`experiments/configs/E019_stnet.yaml`, `models/stnet.py`): én token per (enhet, time), tidskonvolusjon per enhet, oppmerksomhet over enheter. OOF `all` 0.98199, seed-ensemble 0.98425; alene bedre enn E014.
+  Om lag 80 min per seed på CPU (4 tråder) for alle data; tre seeds er nok (E022).
+- Forrige beste: E014 (E013 0.70 + E008 UC-Net 0.30), nøstet 0.98254, offentlig LB 0.98845. Notebookene er ikke bygget om ennå (de lager fortsatt E012 og E009).
 - E013 (`experiments/configs/E013_neighbour_plants.yaml`): E009 + økonomi og overløpspress for kraftverkene rett over og under (`nb_*`).
   OOF `all` 0.97919 (seed-ensemble 0.97966), `tuning` 0.97460. Referanse for nye trekkhypoteser. E000 (`all` 0.95415) er modellreferansen med frosne hyperparametre.
 
@@ -67,12 +71,17 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Ensemblet tåler skalering av pris og vannverdi (×4 koster 0.0015), men negative priser i de billigste timene slår modellene nesten av der; det er den største kjente risikoen for 2023-24 (A004).
 - En enhet må se kraftverkene rett over og under: Tokke tar vannet fra Vinjevatn (9,4 Mm3), som Vinje fyller. Nabo-trekk løftet LightGBM på Tokke fra 0.93 til 0.98 (E013).
 - Micro-AUC består nesten bare av sammenligninger mellom timer i ulike (case, enhet)-par, så rangering etter nivå først skjuler timing; bruk harde timeplaner for å skille antall og timing (A003).
+- UC-Net overtilpasser lett ved 24 epoker (A006: 12 er best på indre år i 6/8 folder); ST-Net gjør det ikke (A007: 24 best i 8/8). Velg epoker på et indre år, aldri på valideringsåret.
+- En token per enhet med delte vekter (ST-Net) fjerner UC-Nets svakhet på de små verkene; med ST-Net i ensemblet gir UC-Net ingenting (E021b).
+- GPU (H100) trener nettene 7-10 ganger raskere og deterministisk (`device: cuda`), men gir ikke bit-identiske tall med CPU; sammenlign mot en referanse på samme enhet (`E008_ucnet_cuda`). LightGBM er bit-identisk mellom macOS og Linux.
 - macOS: to OpenMP-runtimer i én prosess (torch sin og Homebrews for LightGBM/XGBoost) gir vranglås eller segfault. Én felles runtime via `DYLD_LIBRARY_PATH` i `.env` løser det; `DYLD_*` fjernes når prosessen startes gjennom SIP-beskyttede programmer i `/usr/bin` (f.eks. `env`, `perl`).
 
 ## Status og neste steg (oppdateres ved hver pause)
-- Sist oppdatert: 2026-10-23. Gren: `main`.
-- **Pågår: forbedringsrunden i `docs/improvement_plan.md` (svakheter, state of the art og eksperimentkø). Les den først.**
-  Ferdig: E013 nabo-kraftverk (gate 8/8, `all` +0.01624 mot E009) og E014 ensemble E013 + E008 (nøstet 0.98254, LB 0.98845). Neste: revisor for E013, ny bygging av notebookene (mennesket velger), deretter E015.
+- Sist oppdatert: 2026-10-23. Gren: `main` (lokalt, ikke pushet).
+- **Pågår: forbedringsrunden i `docs/improvement_plan.md`. Les den først.**
+  Ferdig på GPU-clusteret: A006, A007, A008, E015, E018, E019, E020, E021, E022 (se ledger). Ny beste er E021a (E013 + ST-Net).
+  Neste (mennesket velger): laste opp `ensemble__lgbm_nb_stnet__757679e.csv` som sanity check, velge notebook 1 og 2, og bygge notebookene om (ST-Net må inn i `build_notebooks.py`). Revisor for E013 gjenstår.
+- GPU-cluster: miljøet ligger på nodens lokale disk (`UV_PROJECT_ENVIRONMENT` i scratch), fordi filkvoten i `/cluster` er nesten full. Bruk `uv run --no-sync` og `PYTHONPATH=src` i worktrees.
 - Ferdig: fase 0-3, trekkhypotesene E001-E005 og E009, baselines (E006) og XGBoost (E007). Se `experiments/ledger.md`.
 - Ferdig: E008 UC-Net (tuning 0.95272, under E009 alene, men sterk på Tokke G2-G4 der GBDT er svakest; ensemblekandidat).
 - Forkastet: E010 skalafrie trekk (feilet gate 4/8; mennesket valgte å beholde E009).

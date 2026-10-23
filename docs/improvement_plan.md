@@ -44,6 +44,14 @@ Arbeidsformen er uendret (`docs/agent_workflow.md`), og alle tall hentes fra `re
 7. **Valg av notebook 2** (svakhet 4): hvis E013 består gate, er E013 alene en mye sterkere sikring uten nevralt nett enn E009.
    Mennesket velger.
 
+## Utfall av GPU-runden (2026-10-23)
+- Svakhet 1 og 2: E013 (nabo-trekk) og E015 (tre UC-Net-nett per seed, gate 8/8) er løst. Svakhet 3: A006 viste lett overtilpasning for UC-Net ved 24 epoker.
+- Ny modellfamilie E019 ST-Net (token per enhet og time, oppmerksomhet over enheter) består gate mot UC-Net (8/8) og E013 (6/8). Ensemblet E021a (E013 + ST-Net) har nøstet 0.98584 mot 0.98254 for E014.
+- Svakhet 5 (negative priser): ikke løst, men E021a er mindre følsomt enn E012 (A008). E017 (skalaaugmentering) er ikke kjørt; skalering koster allerede lite.
+- Svakhet 6 (prioritet): ST-Net har prioritetsstrukturen innebygd; E016 (projeksjon) er ikke kjørt.
+- E020: vekter per kraftverk ga +0.0009 (8/8) for E014-medlemmene; ikke testet for E021a.
+- Gjenstår (mennesket velger): valg av notebooker. Forslag: notebook 1 = E021a (E013 + ST-Net, om lag 4 t på CPU med tre seeds), notebook 2 = E014 eller E013 alene som sikring med kort kjøretid.
+
 ## Merknader for GPU-clusteret
 
 - Planen sier at GPU bare brukes til forskning, og at de korte notebookene skal kjøre på CPU.
