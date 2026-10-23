@@ -507,6 +507,13 @@ Maskin: Linux, NVIDIA H100 80GB, CUDA 13. Miljøet ligger på nodens lokale disk
 - Agent: orkestrator (Opus)
 - Formål: robusthet mot prisregimet i 2023-24 for den nye ensemblekandidaten, sammenlignbart med A004 for E012. ST-Net er en ny modellfamilie og må ikke reagere verre enn UC-Net på skalering og negative priser.
 - Metode: `python -m ucpred.stress --ensemble results/ensemble__lgbm_nb_stnet__all__41b6069.json` (seed 0, samme forstyrrelser som A004), kjørt fra grenen `exp/E019-stnet`.
+- Status: ferdig (analyse, ingen gate)
+- Resultat: results/stress__lgbm_nb_stnet__26a4e0b.json (1791 s).
+  - Uten forstyrrelse (seed 0, nøstede vekter): E013 0.97940, E019 0.98163, ensemble 0.98442.
+  - Endring i AUC for ensemblet (A004-ensemblet E012 i parentes): `scale_0.5` -0.00142 (-0.00281), `scale_2` -0.00067 (+0.00018), `scale_4` -0.00245 (-0.00145), `negative_cheapest` -0.02291 (-0.03126), `price_noise` -0.00653 (-0.00886).
+  - ST-Net alene: `scale_4` -0.00323, `negative_cheapest` -0.02125, `price_noise` -0.00534; E013 alene: -0.00210, -0.02873, -0.01003.
+  - `negative_cheapest`: snitt av P(på) i de forstyrrede timene faller fra 0.373 til 0.058 for ensemblet (E012: 0.372 til 0.046); ST-Net 0.071, E013 0.053.
+- Lærdom: det nye ensemblet er mindre følsomt enn E012 for negative priser og prisstøy, og like ufølsomt for skalering (×4 koster 0.0025). Under hver forstyrrelse ligger det over E012 uten forstyrrelse. Negative priser er fortsatt den største kjente risikoen, men responsen er litt mykere.
 
 ## E022 ST-Net med seeds 3, 4 og 5
 - Status: registrert
