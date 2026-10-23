@@ -592,6 +592,15 @@ Utforskning uten tilpasning (OOF `all`, E013/E019/E021a per enhet): svakest i bl
 - Forventet effekt: 0 til +0.003 OOF-AUC for LightGBM, mest Haukeli og Lio; i ensemblet mindre.
 - Endring: `features.py` (`system_features`, trekksett `hydraulic_be_global_neighbour_system` = E013 + 18 trekk `sys_econ_<verk>` og `sys_overflow_<verk>`, like for alle enheter i casen). Leser bare kolonner som allerede er bygget fra casen.
 - Notebook-kjøretid: om lag +30 % LightGBM-trening (18 nye av 50 kolonner), det vil si et par minutter.
+- Status: akseptert (gate 8/8)
+- Tuning: results/E026_system_state__tuning__856ba62.json (gren `exp/E026-system-state`)  OOF = 0.97802, ΔOOF mot E013 = +0.00342 (to gate), 3/3 folder (2018 +0.00314, 2020 +0.00666, 2022 +0.00299); Δnivå +0.00392, Δtiming +0.00090
+  - Enheter: Haukeli_G1 +0.0248, Kjela_G1 +0.0088, Lio_G1 +0.0086; dårligste Byrte_G1 og Vesle Kjela_G1 -0.0002.
+- Gate:   results/E026_system_state__all__856ba62.json  OOF = 0.98118, ΔOOF mot E013 = +0.00199, 8/8 folder bedre (pass)
+  - Per fold: 2015 +0.00109, 2016 +0.00118, 2017 +0.00084, 2018 +0.00314, 2019 +0.00190, 2020 +0.00666, 2021 +0.00173, 2022 +0.00299
+  - Δnivå +0.00234, Δtiming +0.00103. Haukeli_G1 +0.0216 (til 0.9551), Kjela_G1 +0.0065, Lio_G1 +0.0043; dårligste Tokke_G3 -0.0006.
+  - Std over seeds 0.00008; seed-ensemble 0.98161 (E013 0.97966). Kjøretid 2407 s (delt node), maks RAM 4.6 GB (E013 3.0).
+  - Punkt 12: under +0.01. Trekkene er kopier av kolonner som allerede bygges fra casen; lekkasjetesten er parametrisert over alle trekksett og dekker det nye.
+- Beslutning og lærdom: ny beste LightGBM og referanse for trekkhypoteser. Hele vassdragets tilstand hjelper der ett nabo-steg ikke strekker til (Haukeli), og løfter mest i lavprisåret 2020. Revisor med fersk kontekst er ikke kjørt.
 
 ## E027 Nøstet logit-ensemble av E026 og ST-Net (E019)
 - Status: registrert (kjøres bare hvis E026 består gate)
@@ -600,3 +609,9 @@ Utforskning uten tilpasning (OOF `all`, E013/E019/E021a per enhet): svakest i bl
 - Referanse: E021a (`results/ensemble__lgbm_nb_stnet__all__41b6069.json`, nøstet 0.98584).
 - Forventet effekt: 0 til +0.0015 nøstet OOF-AUC.
 - Endring: ingen kode. Samme nøstede prosedyre og rutenett (steg 0.05) som E021.
+- Status: består ikke gate (under støy); mennesket avgjør
+- All: results/ensemble__lgbm_sys_stnet__all__97d74a0.json  nøstet OOF = 0.98608 mot E021a 0.98584 (+0.00025 < støy 0.00084), bedre i 7/8 folder
+  - Per fold (E027 / E021a): 2015 0.98680 / 0.98653, 2016 0.98865 / 0.98894, 2017 0.98934 / 0.98924, 2018 0.98248 / 0.98193, 2019 0.98710 / 0.98698, 2020 0.97752 / 0.97653, 2021 0.98774 / 0.98759, 2022 0.98542 / 0.98445
+  - Vektene (E026/E019) 0.45/0.55 eller 0.50/0.50 i hver fold; 0.45/0.55 på alle folder.
+- Lærdom: en bedre LightGBM løfter ensemblet lite, fordi E026 tar igjen ST-Net på de samme enhetene (Haukeli, Lio, Kjela) og mangfoldet minker. Gevinsten ligger i de ekstreme prisårene 2020 og 2022 (+0.0010 hver), men er under støygrensen totalt, så E021a står (samme regel som E010).
+  E026 alene (seed-ensemble 0.98161, bare LightGBM, kort kjøretid) er en sterk kandidat for notebook 2 som sikring uten nevralt nett.
