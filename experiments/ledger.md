@@ -382,3 +382,49 @@ Tall hentes uendret fra `results/*.json`.
 - Beslutning og lærdom: ny beste prediktor, bedre enn E012 og E013 i alle 8 år, også i dårligste år 2020. UC-Net bidrar fortsatt (+0.0029 over E013 alene), men mindre enn før, fordi LightGBM nå ser nabo-verkene selv.
   Notebookene er ikke oppdatert; valget av innleveringer er menneskets.
 - Offentlig LB (sanity check, ikke beslutningsgrunnlag): `ensemble__lgbm_nb_ucnet__0ecb2f3.csv` fikk 0.98845 mot 0.98506 for E012 (notebook 1). LB stiger med 0.0034 og nøstet CV med 0.0041, så gevinsten holder på 2023-24.
+
+## Forbedringsrunde på GPU-clusteret (2026-10-23)
+Maskin: Linux, NVIDIA H100 80GB, CUDA 13. Miljøet ligger på nodens lokale disk (filkvoten i `/cluster` er nesten full).
+- Reproduksjon: E013 `all` kjøres på nytt på Linux, CPU, 4 tråder, for å sjekke at tallene er plattformuavhengige og for å lage OOF-filen til nye ensembler (filen fantes ikke på grenen `docs/course-material`).
+- Infrastruktur (gren `infra/ucnet-gpu`): UC-Net holder tensorene på GPU, kjører CUDA med deterministiske kjerner og har valgfritt `train.bags` (k nett per seed, snitt av sannsynlighetene) og en tilbakekalling per epoke.
+  CPU-prediksjonene er bit-identiske med før (sjekket mot koden på `main` med støy på input), så notebook 1 er bygget på nytt uten endret utfil.
+  Én epoke tar om lag 1,5 s på GPU mot 11,5 s på CPU.
+- GPU-referanse: `experiments/configs/E008_ucnet_cuda.yaml` er E008 uendret med `device: cuda`. GPU-tall er ikke bit-identiske med CPU, så UC-Net-varianter på GPU sammenlignes mot denne.
+
+## A006 Læringskurver for UC-Net med indre valideringsår
+- Status: kjører
+- Agent: orkestrator (Opus)
+- Formål: svakhet 3 i `docs/improvement_plan.md`. De 24 epokene er valgt fra en tidsmåling, så over- eller undertilpasning er aldri målt for nettet.
+- Metode: `python -m ucpred.curves_nn --config experiments/configs/E008_ucnet_cuda.yaml --seed 0 --epochs 12,24,48,96`.
+  I hver `all`-fold holdes året før valideringsåret (2016 for 2015-folden) ute av treningscasene med samme 7 dagers purge. Nettet trenes på resten én gang per epokebudsjett (cosinus-planen avhenger av budsjettet), og EMA-nettet scores etter hver epoke på det indre året, et like stort utvalg indre treningscaser og det ytre valideringsåret.
+  Bare det indre året kan brukes til å velge budsjett; det ytre året rapporteres som diagnostikk, som i A002.
+
+## E015 Flere UC-Net-nett per seed (bagging)
+- Status: registrert
+- Agent: orkestrator (Opus)
+- Hypotese: UC-Net varierer mye mellom seeds (E008: én seed 0.9589, snittet av tre 0.9640 på `all`). Snittet av 3 nett per seed gir et stabilere og bedre medlem.
+- Begrunnelse: svakhet 2 i `docs/improvement_plan.md`.
+- Referanse: E008_ucnet_cuda (samme enhet), seeds 0,1,2.
+- Forventet effekt: +0.002 til +0.004 OOF-AUC (snitt over seeds) for UC-Net, mindre i seed-ensemblet; lavere std over seeds.
+- Endring: bare config (`train.bags: 3`).
+- Notebook-kjøretid: UC-Net-delen ×3 på CPU (om lag 15 min per seed på M4).
+
+## E018 UC-Net på E013-trekkene (nabo-kraftverk)
+- Status: registrert
+- Agent: orkestrator (Opus)
+- Hypotese: Nabo-trekkene (`nb_*`) løftet LightGBM på Tokke fra 0.93 til 0.98. UC-Net ser alle enheter, men må lære koblingen selv; de ferdige nabo-størrelsene (slukeevnevektet break-even-andel ovenfor) kan gjøre den lettere å lære, særlig for de små verkene der UC-Net er svakest.
+- Begrunnelse: E013, A005 (UC-Net leser nabo-verkene).
+- Referanse: E008_ucnet_cuda, seeds 0,1,2.
+- Forventet effekt: 0 til +0.003 OOF-AUC for UC-Net.
+- Endring: bare config (`features: hydraulic_be_global_neighbour`).
+- Notebook-kjøretid: uendret.
+
+## E019 Enhetstoken-nett (romlig-tidsmessig Transformer over enheter og timer)
+- Status: registrert
+- Agent: orkestrator (Opus)
+- Hypotese: UC-Net presser alle 14 enheter inn i én representasjon per time (d=96), og er svakest på de små oppstrømsverkene (Lio, Songa, Kjela, Vesle Kjela: 0.88-0.92 mot LightGBM 0.94-0.98). Et nett med én token per (enhet, time), delte vekter over enheter, tidskonvolusjon per enhet og oppmerksomhet på tvers av enheter (lært graf) gir hver enhet sin egen representasjon og lærer koblingene i vassdraget direkte.
+- Begrunnelse: state of the art for UC-prediksjon bruker romlig-tidsmessige nett over grafen av enheter (STGCN, GNN-prediktorer); SINTEFs studie fant konvolusjon mest konsistent over 168 timer. A005: nabo-verk er den viktigste kilden utenom eget verk.
+- Referanse: E008_ucnet_cuda (som tredje modellfamilie i ensemblet sammenlignes den også mot E014).
+- Forventet effekt: på nivå med UC-Net alene (±0.005), bedre på de små verkene, og lav nok korrelasjon med E013 til å løfte ensemblet.
+- Endring: `models/stnet.py` (modelltype `stnet`), samme treningsoppskrift som UC-Net (AdamW, cosinus, EMA, 24 epoker, aux-hode, prioritetsstruktur). Arkitekturen settes på forhånd og tunes ikke mot validering.
+- Notebook-kjøretid: måles; må holde seg innenfor budsjettet på CPU.
