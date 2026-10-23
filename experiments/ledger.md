@@ -352,4 +352,12 @@ Tall hentes uendret fra `results/*.json`.
   - `nb_down_econ_frac`: andel timer over break-even for verket under (-1 uten verk under).
   - `nb_up_margin`, `nb_up_release_hour`, `nb_down_margin`: det samme per time (vektet margin ovenfor, slukeevneandel som er lønnsom denne timen ovenfor, margin under).
 - Referanse: E009, results/E009_hydraulic_be_global__tuning__9d854b9.json, seeds 0,1,2.
-- Notebook-kjøretid: estimert under +1 min (trekk) og om lag +15 % treningstid (6 nye av 45 kolonner).
+- Notebook-kjøretid: estimert under +1 min (trekk) og om lag +15 % treningstid (6 nye av 44 kolonner).
+- Tuning: results/E013_neighbour_plants__tuning__e9d37fe.json  OOF = 0.97460, ΔOOF mot E009 = +0.01701 (to gate); per fold 2018 +0.01843, 2020 +0.01747, 2022 +0.01707; Δnivå +0.01766, Δtiming +0.00170; kjøretid 443 s (x1.06), 3.1 GB
+  - Folder: 2018 0.97427, 2020 0.96130, 2022 0.98119. Std over seeds 0.00032; seed-ensemble 0.97524.
+  - Enheter mot E009: Tokke_G4 +0.0516, Tokke_G2 +0.0511, Tokke_G3 +0.0486; dårligste Kjela_G1 -0.0023, Lio_G1 -0.0019, Byrte_G1 -0.0005.
+  - Per enhet (E013): Tokke G1-G4 0.9797-0.9864, Hogga_G1 0.9743. Tokke er nå på nivå med UC-Net (E008, 0.986-0.990 på `all`).
+- Punkt 12 (+0.017, over grensen +0.01) undersøkt før gate:
+  - Gevinsten er nesten bare ukenivå (Δnivå +0.0177 mot Δtiming +0.0017) og ligger på de enhetene hypotesen pekte ut. Enheter uten verk ovenfor (Byrte, Songa, Vesle Kjela) endres nesten ikke.
+  - Trekkene leser bare `be_global_*` og `hyd_*` for andre verk i samme case, altså `water_value_end`, `volume0`, ukas pris og tilsig. `test_features_ignore_data_outside_window` er parametrisert over alle trekksett og passerer for `hydraulic_be_global_neighbour`.
+  - Ingen etiketter brukes. Tokke-nivået som UC-Net allerede når fra de samme inputene, viser at informasjonen fantes i casen.
