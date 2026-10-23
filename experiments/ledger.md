@@ -428,3 +428,14 @@ Maskin: Linux, NVIDIA H100 80GB, CUDA 13. Miljøet ligger på nodens lokale disk
 - Forventet effekt: på nivå med UC-Net alene (±0.005), bedre på de små verkene, og lav nok korrelasjon med E013 til å løfte ensemblet.
 - Endring: `models/stnet.py` (modelltype `stnet`), samme treningsoppskrift som UC-Net (AdamW, cosinus, EMA, 24 epoker, aux-hode, prioritetsstruktur). Arkitekturen settes på forhånd og tunes ikke mot validering.
 - Notebook-kjøretid: måles; må holde seg innenfor budsjettet på CPU.
+
+## E020 Ensemblevekter per kraftverk
+- Status: registrert
+- Agent: orkestrator (Opus)
+- Hypotese: Medlemmene er sterke på ulike verk, så én felles vekt kaster bort informasjon. Med E012-medlemmene (OOF `all`, utforskning uten tilpasning) er UC-Net 0.987-0.990 på Tokke mot 0.924-0.948 for LightGBM, mens LightGBM er 0.957-0.993 på Lio, Songa, Kjela og Vesle Kjela mot 0.908-0.936; blandingen med fast vekt ligger under beste medlem på 8 av 14 enheter.
+- Begrunnelse: E008-rapporten og A005 (modellene feiler på ulike verk).
+- Referanse: E014 (`results/ensemble__lgbm_nb_ucnet__all__f714dc5.json`), samme medlemmer og samme nøstede prosedyre.
+- Forventet effekt: +0.0005 til +0.002 nøstet OOF-AUC mot E014; mindre enn for E012, siden E013 har tatt igjen UC-Net på Tokke.
+- Endring: `ensemble.py` (`--per-plant`: start i beste felles vekt, koordinatvis søk per verk på micro-AUC over alle rader, rutenett 0.1, to runder; vektene er (medlem, enhet), delt innen verk), `blend` tar (k, 14)-vekter. Fortsatt nøstet over harness-foldene.
+  9 frie vekter mot om lag 6 millioner rader per tilpasning; den nøstede scoren viser om de overtilpasses.
+- Notebook-kjøretid: ingen endring.
