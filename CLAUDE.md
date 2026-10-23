@@ -69,7 +69,9 @@ Eksperimentlogg: `experiments/ledger.md`.
 - macOS: to OpenMP-runtimer i én prosess (torch sin og Homebrews for LightGBM/XGBoost) gir vranglås eller segfault. Én felles runtime via `DYLD_LIBRARY_PATH` i `.env` løser det; `DYLD_*` fjernes når prosessen startes gjennom SIP-beskyttede programmer i `/usr/bin` (f.eks. `env`, `perl`).
 
 ## Status og neste steg (oppdateres ved hver pause)
-- Sist oppdatert: 2026-10-07. Gren: `main`.
+- Sist oppdatert: 2026-10-23. Gren: `main`.
+- **Pågår: forbedringsrunden i `docs/improvement_plan.md` (svakheter, state of the art og eksperimentkø). Les den først.**
+  E013 (nabo-kraftverk for LightGBM) har tuning +0.01701 mot E009 og venter på gate; koden ligger på grenen `exp/E013-neighbour-plants`.
 - Ferdig: fase 0-3, trekkhypotesene E001-E005 og E009, baselines (E006) og XGBoost (E007). Se `experiments/ledger.md`.
 - Ferdig: E008 UC-Net (tuning 0.95272, under E009 alene, men sterk på Tokke G2-G4 der GBDT er svakest; ensemblekandidat).
 - Forkastet: E010 skalafrie trekk (feilet gate 4/8; mennesket valgte å beholde E009).
