@@ -1,0 +1,24 @@
+exp_id: E018_ucnet_neighbour
+description: >-
+  E008 on the GPU with the E013 feature set (adds the neighbour-plant features nb_*).
+features: hydraulic_be_global_neighbour
+n_threads: 4
+model:
+  type: ucnet
+  device: cuda
+  arch:
+    d: 96
+    n_blocks: 5
+    n_attn: 2
+    heads: 4
+    dropout: 0.1
+    ordinal: true
+  train:
+    epochs: 24
+    batch_size: 32
+    lr: 0.001
+    weight_decay: 0.01
+    ema_decay: 0.995
+    aux_weight: 0.3
+    input_noise: 0.0
+    grad_clip: 1.0
