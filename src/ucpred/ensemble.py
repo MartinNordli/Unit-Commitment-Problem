@@ -49,8 +49,13 @@ def simplex_grid(k: int, step: float) -> np.ndarray:
 
 
 def blend(logits: np.ndarray, w: np.ndarray) -> np.ndarray:
-    """Weighted logit average of (k, n, ...) member logits, returned as probabilities."""
-    z = np.tensordot(w, logits, axes=1)
+    """Weighted logit average of member logits, returned as probabilities.
+
+    ``w`` is (k,) for one weight per member, or (k, 14) for one weight per member and unit, in which
+    case ``logits`` must be (k, n, 14, 168).
+    """
+    w = np.asarray(w)
+    z = np.tensordot(w, logits, axes=1) if w.ndim == 1 else np.einsum("ku,knuh->nuh", w, logits)
     return 1.0 / (1.0 + np.exp(-z))
 
 
@@ -61,17 +66,50 @@ def fit_weights(logits: np.ndarray, y: np.ndarray, grid: np.ndarray) -> np.ndarr
     return grid[int(np.argmax(scores))]
 
 
-def nested(logits: np.ndarray, y: np.ndarray, run_nos: np.ndarray, folds: list, grid: np.ndarray) -> dict:
-    """Fit weights on all folds but one, score the held-out fold; repeat for every fold."""
+def fit_plant_weights(logits: np.ndarray, y: np.ndarray, grid: np.ndarray, plant_grid: np.ndarray, passes: int = 2):
+    """Weights per member and unit (k, 14), shared by the units of a plant, with the highest micro AUC.
+
+    Starts from the best global weight vector and does coordinate ascent over plants: each plant's
+    weights are set to the ``plant_grid`` row that maximises the micro AUC of all rows, others fixed.
+    """
+    yv = y.reshape(-1)
+
+    def score(W: np.ndarray) -> float:
+        return roc_auc_score(yv, np.einsum("ku,knuh->nuh", W, logits).reshape(-1))
+
+    W = np.repeat(fit_weights(logits, y, grid)[:, None], C.N_UNITS, axis=1)
+    best = score(W)
+    for _ in range(passes):
+        changed = False
+        for plant in C.PLANTS:
+            units = [i for i, u in enumerate(C.UNITS) if C.UNIT_PLANT[u] == plant]
+            for g in plant_grid:
+                if np.allclose(W[:, units[0]], g):
+                    continue
+                trial = W.copy()
+                trial[:, units] = g[:, None]
+                s = score(trial)
+                if s > best:
+                    W, best, changed = trial, s, True
+        if not changed:
+            break
+    return W
+
+
+def nested(logits: np.ndarray, y: np.ndarray, run_nos: np.ndarray, folds: list, grid: np.ndarray, fit=None) -> dict:
+    """Fit weights on all folds but one, score the held-out fold; repeat for every fold.
+
+    ``fit(logits, y)`` returns the weights; by default the best global vector on ``grid``."""
+    fit = fit or (lambda z, yy: fit_weights(z, yy, grid))
     row_of = {r: i for i, r in enumerate(run_nos)}
     pred = np.full(y.shape, np.nan, dtype=np.float64)
     per_fold = {}
     for fold in folds:
         va = np.array([row_of[r] for r in fold.val_run_nos])
         rest = np.concatenate([[row_of[r] for r in f.val_run_nos] for f in folds if f.name != fold.name])
-        w = fit_weights(logits[:, rest], y[rest], grid)
+        w = fit(logits[:, rest], y[rest])
         pred[va] = blend(logits[:, va], w)
-        per_fold[fold.name] = {"weights": w.tolist(), "auc": kaggle_auc(run_nos[va], y[va], pred[va])}
+        per_fold[fold.name] = {"weights": np.asarray(w).tolist(), "auc": kaggle_auc(run_nos[va], y[va], pred[va])}
     return {"pred": pred, "per_fold": per_fold}
 
 
@@ -99,6 +137,8 @@ def main() -> None:
     ap.add_argument("--view", required=True, choices=["tuning", "all"])
     ap.add_argument("--members", required=True, nargs="+")
     ap.add_argument("--step", type=float, default=0.05)
+    ap.add_argument("--per-plant", action="store_true", help="one weight vector per plant (coordinate ascent)")
+    ap.add_argument("--plant-step", type=float, default=0.1, help="grid step for the per-plant search")
     args = ap.parse_args()
 
     def git(*a: str) -> str:
@@ -118,7 +158,17 @@ def main() -> None:
     logits = logit(probs.astype(np.float64))
     grid = simplex_grid(len(args.members), args.step)
 
-    res = nested(logits, y, run_nos, folds, grid)
+    if args.per_plant:
+        plant_grid = simplex_grid(len(args.members), args.plant_step)
+
+        def fit(z, yy):
+            return fit_plant_weights(z, yy, grid, plant_grid)
+    else:
+
+        def fit(z, yy):
+            return fit_weights(z, yy, grid)
+
+    res = nested(logits, y, run_nos, folds, grid, fit)
     out = {
         "name": args.name,
         "commit": commit,
@@ -129,6 +179,8 @@ def main() -> None:
             m: file_sha256(C.ARTIFACTS_DIR / "oof" / f"{m}__{args.view}.parquet") for m in args.members
         },
         "step": args.step,
+        "per_plant": args.per_plant,
+        "plant_step": args.plant_step if args.per_plant else None,
         "n_cases": len(run_nos),
         "member_oof_auc": {m: kaggle_auc(run_nos, y, probs[i]) for i, m in enumerate(args.members)},
         "nested_oof_auc": kaggle_auc(run_nos, y, res["pred"]),
@@ -141,7 +193,8 @@ def main() -> None:
             }
             for i, m in enumerate(args.members)
         },
-        "weights_all_folds": fit_weights(logits, y, grid).tolist(),
+        # (k,) for one weight per member; (k, 14) per member and unit with --per-plant.
+        "weights_all_folds": fit(logits, y).tolist(),
         "runtime_s": round(time.time() - t0, 1),
     }
     path = C.RESULTS_DIR / f"ensemble__{args.name}__{args.view}__{commit}.json"
