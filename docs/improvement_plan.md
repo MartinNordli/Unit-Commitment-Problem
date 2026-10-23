@@ -31,10 +31,9 @@ Arbeidsformen er uendret (`docs/agent_workflow.md`), og alle tall hentes fra `re
 
 ## Kø (i rekkefølge)
 
-1. **E013 nabo-kraftverk** (svakhet 1): tuning ferdig, ΔOOF +0.01701 mot E009, 3/3 folder.
-   Neste: gate på `all` (`--folds all --seeds 0,1,2`) på grenen `exp/E013-neighbour-plants`, deretter revisor.
-2. **E014 ensemble E013 + E008**: nøstet logit-ensemble som E012, med E013 i stedet for E009 (`python -m ucpred.ensemble --name lgbm_nb_ucnet --view all --members E013_neighbour_plants E008_ucnet`).
-   Trenger E008 sin OOF-fil `artifacts/oof/E008_ucnet__all.parquet` (ligger på grenen `docs/course-material`).
+1. **E013 nabo-kraftverk** (svakhet 1): ferdig. Gate 8/8, OOF `all` 0.97919 mot 0.96295 for E009. Revisor med fersk kontekst gjenstår.
+2. **E014 ensemble E013 + E008**: ferdig. Nøstet OOF 0.98254 mot 0.97847 for E012, vekter 0.70/0.30 i alle folder, offentlig LB 0.98845.
+   Notebookene må bygges om og verifiseres før filen kan velges som endelig innlevering.
 3. **E015 flere seeds for UC-Net** (svakhet 2): kopi av E008-configen med ny exp_id, kjørt med seeds 3,4,5, og blandet med E008 som to medlemmer, slik at ensemblet ser seks seeds uten kodeendring.
    Forventet: mindre variasjon og trolig +0.001 til +0.002 for UC-Net-medlemmet.
 4. **A006 læringskurver for UC-Net** (svakhet 3): tapet og AUC per epoke på et indre valideringsår inne i hver treningsfold, uten å se valideringsfoldens etiketter.

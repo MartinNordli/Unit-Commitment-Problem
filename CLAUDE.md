@@ -41,10 +41,10 @@ Eksperimentlogg: `experiments/ledger.md`.
 - Aldri tankestrek (em dash) i tekst.
 
 ## Gjeldende beste konfigurasjon
-- Prediktor: nøstet logit-ensemble E012 av E009 (vekt 0.55) og E008 UC-Net (0.45), `results/ensemble__lgbm_ucnet__all__c36d784.json`.
-  Nøstet OOF `all` 0.97847, bedre enn begge medlemmene i alle 8 år. Innsendingsfil `short_notebook_1__c8c14e7.csv` fra notebook 1, offentlig LB 0.98506.
-- E009 (`experiments/configs/E009_hydraulic_be_global.yaml`): E000-modellen på grunnstamme + hydraulisk tilstand + global break-even.
-  OOF `all` 0.96295 (seed-ensemble 0.96365), `tuning` 0.95759. Referanse for nye trekkhypoteser. E000 (`all` 0.95415) er modellreferansen med frosne hyperparametre.
+- Prediktor: nøstet logit-ensemble E014 av E013 (vekt 0.70) og E008 UC-Net (0.30), `results/ensemble__lgbm_nb_ucnet__all__f714dc5.json`.
+  Nøstet OOF `all` 0.98254, bedre enn E012 (0.97847) og E013 i alle 8 år. Innsendingsfil `ensemble__lgbm_nb_ucnet__0ecb2f3.csv` fra `ucpred.submit`, offentlig LB 0.98845. Notebookene er ikke bygget om ennå (de lager fortsatt E012 og E009).
+- E013 (`experiments/configs/E013_neighbour_plants.yaml`): E009 + økonomi og overløpspress for kraftverkene rett over og under (`nb_*`).
+  OOF `all` 0.97919 (seed-ensemble 0.97966), `tuning` 0.97460. Referanse for nye trekkhypoteser. E000 (`all` 0.95415) er modellreferansen med frosne hyperparametre.
 
 ## Støynivå
 - 0.00084: std av samlet OOF-AUC over 5 seeds for E000 på `tuning` (`results/E000_reference_lgbm__tuning__904f821.json`).
@@ -65,13 +65,14 @@ Eksperimentlogg: `experiments/ledger.md`.
 - 6/8-regelen i gate holdes også når samlet OOF øker og dårligste fold løftes (E010); små gevinster er ikke grunn til unntak.
 - Ukenivået er flaskehalsen: feil i hvor mange timer en enhet går i uka gir om lag fem ganger så mye feil som hvilke timer (A003). De verste ukene er flomuker med nesten gratis strøm (sommeren 2020).
 - Ensemblet tåler skalering av pris og vannverdi (×4 koster 0.0015), men negative priser i de billigste timene slår modellene nesten av der; det er den største kjente risikoen for 2023-24 (A004).
+- En enhet må se kraftverkene rett over og under: Tokke tar vannet fra Vinjevatn (9,4 Mm3), som Vinje fyller. Nabo-trekk løftet LightGBM på Tokke fra 0.93 til 0.98 (E013).
 - Micro-AUC består nesten bare av sammenligninger mellom timer i ulike (case, enhet)-par, så rangering etter nivå først skjuler timing; bruk harde timeplaner for å skille antall og timing (A003).
 - macOS: to OpenMP-runtimer i én prosess (torch sin og Homebrews for LightGBM/XGBoost) gir vranglås eller segfault. Én felles runtime via `DYLD_LIBRARY_PATH` i `.env` løser det; `DYLD_*` fjernes når prosessen startes gjennom SIP-beskyttede programmer i `/usr/bin` (f.eks. `env`, `perl`).
 
 ## Status og neste steg (oppdateres ved hver pause)
 - Sist oppdatert: 2026-10-23. Gren: `main`.
 - **Pågår: forbedringsrunden i `docs/improvement_plan.md` (svakheter, state of the art og eksperimentkø). Les den først.**
-  E013 (nabo-kraftverk for LightGBM) har tuning +0.01701 mot E009 og venter på gate; koden ligger på grenen `exp/E013-neighbour-plants`.
+  Ferdig: E013 nabo-kraftverk (gate 8/8, `all` +0.01624 mot E009) og E014 ensemble E013 + E008 (nøstet 0.98254, LB 0.98845). Neste: revisor for E013, ny bygging av notebookene (mennesket velger), deretter E015.
 - Ferdig: fase 0-3, trekkhypotesene E001-E005 og E009, baselines (E006) og XGBoost (E007). Se `experiments/ledger.md`.
 - Ferdig: E008 UC-Net (tuning 0.95272, under E009 alene, men sterk på Tokke G2-G4 der GBDT er svakest; ensemblekandidat).
 - Forkastet: E010 skalafrie trekk (feilet gate 4/8; mennesket valgte å beholde E009).

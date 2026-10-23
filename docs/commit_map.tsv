@@ -123,3 +123,7 @@ d953705	787fab1	Make the OpenMP guard name torch's lib path and show macOS users
 7abf019	adb3b91	Stop versioning the course and Kaggle files and read the Kaggle CSVs from next to data/
 545fef9	9ba4461	Add report figures for the price regimes, every experiment in the ledger, and the ensemble per year
 e9197b4	9aa653c	Add a README that explains the problem, approach, results and how to reproduce them, with the report figures
+e9d37fe	9ec3de1	Register E013: give LightGBM the economics and spill pressure of the neighbouring plants
+43f56e3	fe2163f	Record the E013 tuning result: neighbour plants lift LightGBM on Tokke from 0.93 to 0.98
+f714dc5	90bfa55	Record the E013 gate: neighbour plants pass 8/8 folds and LightGBM alone beats the old ensemble
+0ecb2f3	9217fed	Record E014: the ensemble of E013 and UC-Net beats the old ensemble in every year
