@@ -26,4 +26,8 @@ def build_model(model_cfg: dict, n_threads: int):
         from .ucnet import UCNetModel
 
         return UCNetModel(model_cfg, n_threads)
+    if kind == "stnet":
+        from .stnet import STNetModel
+
+        return STNetModel(model_cfg, n_threads)
     raise ValueError(f"Unknown model type {kind!r}")

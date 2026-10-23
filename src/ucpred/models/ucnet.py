@@ -19,6 +19,7 @@ in the config and never chosen from validation labels.
 from __future__ import annotations
 
 import math
+import os
 
 import numpy as np
 
@@ -71,6 +72,19 @@ class Standardizer:
         return np.clip((x - self.mean) / self.std, -self.clip, self.clip).astype(np.float32)
 
 
+def priority_pairs() -> list[tuple[int, int]]:
+    idx = {u: i for i, u in enumerate(C.UNITS)}
+    return [(idx[a], idx[b]) for a, b in PRIORITY]
+
+
+def priority_structure(raw: torch.Tensor, pairs: list[tuple[int, int]]) -> torch.Tensor:
+    """Raw logits (B, 14, T) to logits where a lower-priority unit never exceeds the unit before it."""
+    z = list(raw.unbind(dim=1))
+    for parent, child in pairs:
+        z[child] = z[parent] - F.softplus(z[child])
+    return torch.stack(z, dim=1)
+
+
 class FiLMBlock(nn.Module):
     def __init__(self, d: int, dilation: int, dropout: float):
         super().__init__()
@@ -114,17 +128,11 @@ class UCNet(nn.Module):
         self.head = nn.Linear(d, C.N_UNITS)
         self.level_head = nn.Sequential(nn.Linear(2 * d, d), nn.GELU(), nn.Linear(d, C.N_UNITS))
         self.ordinal = ordinal
-        idx = {u: i for i, u in enumerate(C.UNITS)}
-        self.pairs = [(idx[a], idx[b]) for a, b in PRIORITY]
+        self.pairs = priority_pairs()
 
     def _structure(self, raw: torch.Tensor) -> torch.Tensor:
         """Turn raw logits (B, 14, T) into logits that respect the unit priority."""
-        if not self.ordinal:
-            return raw
-        z = list(raw.unbind(dim=1))
-        for parent, child in self.pairs:
-            z[child] = z[parent] - F.softplus(z[child])
-        return torch.stack(z, dim=1)
+        return priority_structure(raw, self.pairs) if self.ordinal else raw
 
     def forward(self, seq: torch.Tensor, static: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         s = self.static_mlp(static)
@@ -141,31 +149,52 @@ class UCNet(nn.Module):
 
 
 class UCNetModel:
-    """run_cv adapter: ``fit(train, seed)`` and ``predict(data)`` on CaseData."""
+    """run_cv adapter: ``fit(train, seed)`` and ``predict(data)`` on CaseData.
+
+    With ``train.bags`` = k, k nets are trained per seed (net j with seed ``seed + 1000 * j``) and their
+    probabilities averaged; k = 1 is the original single net.
+    """
 
     def __init__(self, model_cfg: dict, n_threads: int):
         self.arch = dict(model_cfg.get("arch", {}))
         self.train_cfg = dict(model_cfg.get("train", {}))
         self.device = torch.device(model_cfg.get("device", "cpu"))
         self.n_threads = n_threads
-        self.net: nn.Module | None = None
+        self.nets: list[nn.Module] = []
+        if self.device.type == "cuda":
+            # Same commit and seed must give the same result on the GPU too (reviewer checklist item 9).
+            os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+            torch.backends.cudnn.deterministic = True
+            torch.backends.cudnn.benchmark = False
+            torch.use_deterministic_algorithms(True)
 
     def _tensors(self, data: CaseData) -> tuple[torch.Tensor, torch.Tensor]:
         seq, static = case_arrays(data.features)
         return torch.from_numpy(self.seq_scaler.transform(seq)), torch.from_numpy(self.static_scaler.transform(static))
 
-    def fit(self, train: CaseData, seed: int) -> UCNetModel:
+    def fit(self, train: CaseData, seed: int, on_epoch=None) -> UCNetModel:
+        """Train ``bags`` nets. ``on_epoch(bag, epoch, predict)`` is called after every epoch with a
+        function that predicts CaseData with the current EMA weights (used by learning-curve analyses)."""
         torch.set_num_threads(self.n_threads)
         torch.manual_seed(seed)
         np.random.seed(seed)
-        cfg = self.train_cfg
+        self.n_hourly = len(train.features[0].hourly_names)
         seq, static = case_arrays(train.features)
         self.seq_scaler = Standardizer().fit(seq)
         self.static_scaler = Standardizer().fit(static)
-        X_seq, X_static = self._tensors(train)
-        Y = torch.from_numpy(train.y.astype(np.float32))
+        X_seq, X_static = (x.to(self.device) for x in self._tensors(train))
+        Y = torch.from_numpy(train.y.astype(np.float32)).to(self.device)
+        bags = int(self.train_cfg.get("bags", 1))
+        self.nets = [self._fit_one(X_seq, X_static, Y, seed + 1000 * j, j, on_epoch) for j in range(bags)]
+        return self
 
-        net = UCNet(X_seq.shape[-1], X_static.shape[-1], **self.arch).to(self.device)
+    def _make_net(self, c_seq: int, c_static: int) -> nn.Module:
+        return UCNet(c_seq, c_static, **self.arch)
+
+    def _fit_one(self, X_seq, X_static, Y, seed: int, bag: int, on_epoch) -> nn.Module:
+        cfg = self.train_cfg
+        torch.manual_seed(seed)
+        net = self._make_net(X_seq.shape[-1], X_static.shape[-1]).to(self.device)
         ema = AveragedModel(net, multi_avg_fn=get_ema_multi_avg_fn(float(cfg.get("ema_decay", 0.999))))
         lr, weight_decay = float(cfg.get("lr", 1e-3)), float(cfg.get("weight_decay", 1e-2))
         opt = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=weight_decay)
@@ -180,9 +209,10 @@ class UCNetModel:
         gen = torch.Generator().manual_seed(seed)
 
         net.train()
-        for _ in range(epochs):
+        for epoch in range(epochs):
             for idx in torch.randperm(len(Y), generator=gen).split(batch):
-                xs, xt, y = X_seq[idx].to(self.device), X_static[idx].to(self.device), Y[idx].to(self.device)
+                idx = idx.to(self.device)
+                xs, xt, y = X_seq[idx], X_static[idx], Y[idx]
                 if noise > 0:
                     xs = xs + noise * torch.randn(xs.shape, generator=gen).to(self.device)
                 logits, level = net(xs, xt)
@@ -195,15 +225,22 @@ class UCNetModel:
                 opt.step()
                 sched.step()
                 ema.update_parameters(net)
-        self.net = ema.module.eval()
-        return self
+            if on_epoch is not None:
+                on_epoch(bag, epoch + 1, lambda data, m=ema.module: self._predict_nets([m.eval()], data))
+        return ema.module.eval()
 
     @torch.no_grad()
-    def predict(self, data: CaseData) -> np.ndarray:
+    def _predict_nets(self, nets: list[nn.Module], data: CaseData) -> np.ndarray:
         torch.set_num_threads(self.n_threads)
         X_seq, X_static = self._tensors(data)
-        out = []
-        for idx in torch.arange(len(data)).split(256):
-            logits, _ = self.net(X_seq[idx].to(self.device), X_static[idx].to(self.device))
-            out.append(torch.sigmoid(logits).cpu().numpy())
-        return np.concatenate(out).astype(np.float32)
+        total = np.zeros((len(data), C.N_UNITS, C.N_HOURS), dtype=np.float64)
+        for net in nets:
+            out = []
+            for idx in torch.arange(len(data)).split(256):
+                logits, _ = net(X_seq[idx].to(self.device), X_static[idx].to(self.device))
+                out.append(torch.sigmoid(logits).cpu().numpy())
+            total += np.concatenate(out)
+        return (total / len(nets)).astype(np.float32)
+
+    def predict(self, data: CaseData) -> np.ndarray:
+        return self._predict_nets(self.nets, data)

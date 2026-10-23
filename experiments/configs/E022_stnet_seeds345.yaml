@@ -1,0 +1,26 @@
+exp_id: E022_stnet_seeds345
+description: >-
+  E019 unchanged, run with seeds 3,4,5. ST-Net: one token per (unit, hour), dilated convolution over the week per unit with FiLM, attention across
+  units with a learned unit-to-unit bias, one Transformer layer over the week. UC-Net's training recipe and
+  the E009 feature set. Size fixed in advance, not tuned on validation.
+features: hydraulic_be_global
+n_threads: 4
+model:
+  type: stnet
+  device: cuda
+  arch:
+    d: 64
+    n_blocks: 4
+    n_attn: 1
+    heads: 4
+    dropout: 0.1
+    ordinal: true
+  train:
+    epochs: 24
+    batch_size: 32
+    lr: 0.001
+    weight_decay: 0.01
+    ema_decay: 0.995
+    aux_weight: 0.3
+    input_noise: 0.0
+    grad_clip: 1.0

@@ -190,7 +190,7 @@ def main() -> None:
         train_seq, train_static = model._tensors(data.subset(tr))
         seq, static = model._tensors(data.subset(pick))
         attr_seq, attr_static, delta = integrated_gradients(
-            model.net, seq, static, train_seq.mean(dim=0), train_static.mean(dim=0), args.steps
+            model.nets[0], seq, static, train_seq.mean(dim=0), train_static.mean(dim=0), args.steps
         )
         t = channel_totals(attr_seq, attr_static)
         err = np.abs(t.sum(axis=-1) - delta)
