@@ -577,3 +577,11 @@ Utforskning uten tilpasning (OOF `all`, E013/E019/E021a per enhet): svakest i bl
 - Forventet effekt: 0 til +0.003 OOF-AUC for LightGBM, mest Haukeli og Lio; i ensemblet mindre.
 - Endring: `features.py` (`system_features`, trekksett `hydraulic_be_global_neighbour_system` = E013 + 18 trekk `sys_econ_<verk>` og `sys_overflow_<verk>`, like for alle enheter i casen). Leser bare kolonner som allerede er bygget fra casen.
 - Notebook-kjøretid: om lag +30 % LightGBM-trening (18 nye av 50 kolonner), det vil si et par minutter.
+
+## E027 Nøstet logit-ensemble av E026 og ST-Net (E019)
+- Status: registrert (kjøres bare hvis E026 består gate)
+- Agent: orkestrator (Opus)
+- Hypotese: E026 gjør LightGBM bedre på de enhetene der ST-Net var mye bedre (Haukeli, Lio, Kjela). Det løfter den svakeste delen av blandingen, men minsker også mangfoldet, så ensemblegevinsten blir mindre enn LightGBM-gevinsten.
+- Referanse: E021a (`results/ensemble__lgbm_nb_stnet__all__41b6069.json`, nøstet 0.98584).
+- Forventet effekt: 0 til +0.0015 nøstet OOF-AUC.
+- Endring: ingen kode. Samme nøstede prosedyre og rutenett (steg 0.05) som E021.
