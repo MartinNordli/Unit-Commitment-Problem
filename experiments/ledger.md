@@ -455,3 +455,9 @@ Maskin: Linux, NVIDIA H100 80GB, CUDA 13. Miljøet ligger på nodens lokale disk
 - Varianter, bestemt før kjøring: (a) E013 + E019, (b) E013 + E019 + E015. Samme nøstede prosedyre og rutenett (steg 0.05) som E012 og E014.
 - Forventet effekt: (a) +0.002 til +0.004 nøstet mot E014; (b) innen støy av (a).
 - Merk: E019 og E015 er trent på GPU. Notebooken trener på CPU, som gir statistisk like, men ikke bit-identiske modeller (E008 GPU 0.95883 mot CPU 0.95893 på `all`).
+
+## A008 Stresstester for E021a (E013 + ST-Net)
+- Status: registrert
+- Agent: orkestrator (Opus)
+- Formål: robusthet mot prisregimet i 2023-24 for den nye ensemblekandidaten, sammenlignbart med A004 for E012. ST-Net er en ny modellfamilie og må ikke reagere verre enn UC-Net på skalering og negative priser.
+- Metode: `python -m ucpred.stress --ensemble results/ensemble__lgbm_nb_stnet__all__41b6069.json` (seed 0, samme forstyrrelser som A004), kjørt fra grenen `exp/E019-stnet`.
