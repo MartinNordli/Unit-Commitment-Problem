@@ -1,4 +1,4 @@
-"""Learning curves for UC-Net, with the number of epochs judged on an inner year (A006).
+"""Learning curves for UC-Net and ST-Net, with the number of epochs judged on an inner year (A006).
 
     python -m ucpred.curves_nn --config experiments/configs/E008_ucnet_cuda.yaml --seed 0 --epochs 12,24,48,96
 
@@ -65,8 +65,8 @@ def main() -> None:
 
     t0 = time.time()
     cfg = yaml.safe_load(args.config.read_text())
-    if cfg["model"]["type"] != "ucnet":
-        sys.exit("curves_nn needs a UC-Net config")
+    if cfg["model"]["type"] not in ("ucnet", "stnet"):
+        sys.exit("curves_nn needs a UC-Net or ST-Net config")
     budgets = [int(e) for e in args.epochs.split(",")]
     n_threads = int(cfg.get("n_threads", 4))
     raw = load_raw()
