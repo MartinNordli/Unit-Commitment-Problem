@@ -57,7 +57,7 @@ GROUPS = {
     "water_value": ("wv_up_asinh", "wv_down_asinh", "margin_wv_up", "price_over_wv_up"),
     "reservoir": ("fill_up", "fill_down", "inflow_up_week_asinh"),
 }
-PREFIX_GROUPS = {"hyd_": "hydraulic", "be_": "breakeven", "nb_": "neighbour"}
+PREFIX_GROUPS = {"hyd_": "hydraulic", "be_": "breakeven", "nb_": "neighbour", "sys_": "system"}
 # Constant across cases, so permuting it between cases is a no-op.
 NOT_PERMUTED = ("unit",)
 N_DEPENDENCE = 12
