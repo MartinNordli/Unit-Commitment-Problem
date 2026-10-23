@@ -339,7 +339,7 @@ Tall hentes uendret fra `results/*.json`.
 - Observasjon fra utviklingen: UC-Nets standardisering gjør konstante kolonner om til en konstant rundt ±1, fordi float32-avrunding gir dem et lite standardavvik. Det er ufarlig for prediksjonene (samme konstant i trening og test) og endres ikke, siden det ville endret innsendingen.
 
 ## E013 Nabo-kraftverkenes økonomi og overløpspress
-- Status: kjører
+- Status: akseptert (gate 8/8)
 - Agent: orkestrator (Opus), sekvensielt
 - Hypotese: En enhet trenger å vite hva kraftverkene rett over og under gjør. Tokke (430 MW) tar vannet fra Vinjevatn, som bare rommer 9,4 Mm3, og Vinje (300 MW) slipper alt sitt vann dit. Når Vinje kjører, må Tokke kjøre. LightGBM-radene for en enhet ser bare eget kraftverk, så denne koblingen må læres indirekte.
 - Begrunnelse:
@@ -361,3 +361,9 @@ Tall hentes uendret fra `results/*.json`.
   - Gevinsten er nesten bare ukenivå (Δnivå +0.0177 mot Δtiming +0.0017) og ligger på de enhetene hypotesen pekte ut. Enheter uten verk ovenfor (Byrte, Songa, Vesle Kjela) endres nesten ikke.
   - Trekkene leser bare `be_global_*` og `hyd_*` for andre verk i samme case, altså `water_value_end`, `volume0`, ukas pris og tilsig. `test_features_ignore_data_outside_window` er parametrisert over alle trekksett og passerer for `hydraulic_be_global_neighbour`.
   - Ingen etiketter brukes. Tokke-nivået som UC-Net allerede når fra de samme inputene, viser at informasjonen fantes i casen.
+- Gate:   results/E013_neighbour_plants__all__43f56e3.json  OOF = 0.97919, ΔOOF mot E009 = +0.01624, 8/8 folder bedre (pass)
+  - Per fold: 2015 +0.01030, 2016 +0.02384, 2017 +0.01326, 2018 +0.01843, 2019 +0.01297, 2020 +0.01747, 2021 +0.01722, 2022 +0.01707
+  - Δnivå +0.01661, Δtiming +0.00164. Beste enheter Tokke_G4 +0.0590, Tokke_G2 +0.0550, Tokke_G3 +0.0505; dårligste Lio_G1 -0.0035.
+  - Dårligste fold 2020: 0.96130 (E009 0.94383). Std over seeds 0.00021; seed-ensemble 0.97966. Kjøretid 1188 s (x1.05), maks RAM 3.0 GB.
+  - Alene over det nøstede ensemblet E012 (0.97847), uten nevralt nett.
+- Gate-beslutning: akseptert som ny beste LightGBM og referanse for neste trekkhypoteser. Revisor (fersk kontekst) er ikke kjørt ennå; sjekklisten er gått gjennom av orkestratoren (punkt 1, 2, 6 og 12 dekket av testene og undersøkelsen over).
