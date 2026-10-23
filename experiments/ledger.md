@@ -567,3 +567,13 @@ Utforskning uten tilpasning (OOF `all`, E013/E019/E021a per enhet): svakest i bl
 - Referanse: E021a (`results/ensemble__lgbm_nb_stnet__all__41b6069.json`).
 - Forventet effekt: 0 til +0.0007 (E020 ga +0.0009 der medlemmene var mer ulike).
 - Endring: ingen kode (`--per-plant`).
+
+## E026 Hele vassdragets tilstand for LightGBM
+- Status: registrert
+- Agent: orkestrator (Opus)
+- Hypotese: LightGBM ser bare eget verk og verkene rett over og under (E013). ST-Net ser alle enheter og er +0.036 bedre på Haukeli (0.9698 mot 0.9335), der E013 ikke hjalp. Andel lønnsomme timer (`be_global_econ_frac`) og overløpspress (`hyd_overflow_pressure`) for alle 9 verk, som trekk på hver rad, lar trærne lære koblinger lenger enn ett steg.
+- Begrunnelse: E013 (nabo-trekk ga +0.016), E019 (ST-Net lærer koblingene selv), A005 (UC-Net leser verk utenfor nærmeste nabo).
+- Referanse: E013, seeds 0,1,2 (frosset modell).
+- Forventet effekt: 0 til +0.003 OOF-AUC for LightGBM, mest Haukeli og Lio; i ensemblet mindre.
+- Endring: `features.py` (`system_features`, trekksett `hydraulic_be_global_neighbour_system` = E013 + 18 trekk `sys_econ_<verk>` og `sys_overflow_<verk>`, like for alle enheter i casen). Leser bare kolonner som allerede er bygget fra casen.
+- Notebook-kjøretid: om lag +30 % LightGBM-trening (18 nye av 50 kolonner), det vil si et par minutter.
