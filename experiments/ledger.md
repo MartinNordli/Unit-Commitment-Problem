@@ -445,3 +445,13 @@ Maskin: Linux, NVIDIA H100 80GB, CUDA 13. Miljøet ligger på nodens lokale disk
 - Agent: orkestrator (Opus)
 - Formål: A006 viste at UC-Net overtilpasser lett ved 24 epoker. ST-Net bruker samme oppskrift, og CPU-tiden i notebooken er om lag 80 min per seed ved 24 epoker, så et kortere budsjett er både et robusthets- og et kostnadsspørsmål.
 - Metode: som A006, `python -m ucpred.curves_nn --config experiments/configs/E019_stnet.yaml --seed 0 --epochs 6,12,24` (gren `exp/A007-stnet-curves`). Budsjettet velges bare på det indre året.
+
+## E021 Nøstet logit-ensemble av E013 og ST-Net (E019), med og uten UC-Net (E015)
+- Status: registrert
+- Agent: orkestrator (Opus)
+- Hypotese: ST-Net (E019) og LightGBM (E013) er hver for seg på om lag samme nivå, men feiler ulikt (ST-Net best på Haukeli, Hogga og Tokke, LightGBM på Byrte og Vesle Kjela), så blandingen slår E014 og begge medlemmene. UC-Net med tre nett (E015) gir trolig lite i tillegg, siden ST-Net dekker samme styrker.
+- Begrunnelse: E019 og E015 gate (`all`), E014.
+- Referanse: E014 (`results/ensemble__lgbm_nb_ucnet__all__f714dc5.json`, nøstet 0.98254).
+- Varianter, bestemt før kjøring: (a) E013 + E019, (b) E013 + E019 + E015. Samme nøstede prosedyre og rutenett (steg 0.05) som E012 og E014.
+- Forventet effekt: (a) +0.002 til +0.004 nøstet mot E014; (b) innen støy av (a).
+- Merk: E019 og E015 er trent på GPU. Notebooken trener på CPU, som gir statistisk like, men ikke bit-identiske modeller (E008 GPU 0.95883 mot CPU 0.95893 på `all`).
