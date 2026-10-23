@@ -1,12 +1,5 @@
-# Course and Kaggle material (provided by the course, not ours to publish).
-# Place them in the project root as described in README.md.
+# Raw course data (the task description and Kaggle files are versioned; the repository is private).
 /data
-prediction_mapping.csv
-sample_submission.csv
-Dataset_definitions_and_explanation.pdf
-ML_Task_TDT4173.pdf
-project-grading.pdf
-schedule_visualization.ipynb
 
 # Generated artifacts
 /artifacts
