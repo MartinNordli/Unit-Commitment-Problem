@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 
 from ucpred import config as C
-from ucpred.ensemble import blend, fit_weights, logit, nested, simplex_grid
+from ucpred.ensemble import blend, fit_plant_weights, fit_weights, logit, nested, simplex_grid
 
 
 def test_simplex_grid():
@@ -43,3 +43,26 @@ def test_nested_scores_each_fold_with_weights_fitted_elsewhere():
     assert set(res["per_fold"]) == {"0", "1", "2"}
     for fold in res["per_fold"].values():
         assert fold["weights"][0] >= 0.8 and fold["auc"] > 0.8
+
+
+def test_blend_with_unit_weights_matches_per_unit_global_blends():
+    z = logit(np.random.default_rng(1).uniform(0.01, 0.99, size=(2, 4, C.N_UNITS, C.N_HOURS)))
+    W = np.tile([[0.3], [0.7]], (1, C.N_UNITS))
+    W[:, 5] = [1.0, 0.0]
+    out = blend(z, W)
+    np.testing.assert_allclose(out[:, 0], blend(z, np.array([0.3, 0.7]))[:, 0], rtol=1e-12)
+    np.testing.assert_allclose(out[:, 5], blend(z, np.array([1.0, 0.0]))[:, 5], rtol=1e-12)
+
+
+def test_fit_plant_weights_picks_the_good_member_per_plant():
+    rng = np.random.default_rng(2)
+    y = (rng.random((30, C.N_UNITS, C.N_HOURS)) < 0.4).astype(np.float32)
+    good = np.clip(0.5 * y + 0.25 + 0.2 * rng.normal(size=y.shape), 0.01, 0.99)
+    noise = rng.uniform(0.01, 0.99, size=y.shape)
+    tokke = [i for i, u in enumerate(C.UNITS) if u.startswith("Tokke")]
+    a, b = good.copy(), noise.copy()
+    a[:, tokke], b[:, tokke] = noise[:, tokke], good[:, tokke]  # member 2 is the good one on Tokke only
+    W = fit_plant_weights(logit(np.stack([a, b])), y, simplex_grid(2, 0.1), simplex_grid(2, 0.25))
+    assert (W[1, tokke] >= 0.75).all() and np.allclose(W[:, tokke], W[:, tokke[:1]])
+    others = [i for i in range(C.N_UNITS) if i not in tokke]
+    assert (W[0, others] >= 0.5).all()
