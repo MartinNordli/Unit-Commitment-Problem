@@ -473,6 +473,11 @@ Maskin: Linux, NVIDIA H100 80GB, CUDA 13. Miljøet ligger på nodens lokale disk
 - Endring: `ensemble.py` (`--per-plant`: start i beste felles vekt, koordinatvis søk per verk på micro-AUC over alle rader, rutenett 0.1, to runder; vektene er (medlem, enhet), delt innen verk), `blend` tar (k, 14)-vekter. Fortsatt nøstet over harness-foldene.
   9 frie vekter mot om lag 6 millioner rader per tilpasning; den nøstede scoren viser om de overtilpasses.
 - Notebook-kjøretid: ingen endring.
+- Status: består gate (8/8), liten gevinst
+- All: results/ensemble__lgbm_nb_ucnet_plant__all__7736b87.json (gren `exp/E020-plant-weights`)  nøstet OOF = 0.98345 mot E014 0.98254 (+0.00091), bedre i 8/8 folder
+  - Per fold (E020 / E014): 2015 0.98645 / 0.98622, 2016 0.98787 / 0.98523, 2017 0.98672 / 0.98604, 2018 0.97994 / 0.97869, 2019 0.98385 / 0.98343, 2020 0.96687 / 0.96552, 2021 0.98499 / 0.98387, 2022 0.98507 / 0.98483
+  - UC-Net-vekt på alle folder: Tokke 0.6, Hogga og Vinje 0.5, Haukeli 0.4, Lio og Kjela 0.2, Songa 0.1, Byrte og Vesle Kjela 0.0. Nesten lik i alle nøstede folder (avvik høyst 0.1), så tilpasningen er stabil. Kjøretid 3251 s.
+- Beslutning og lærdom: vekter per verk følger der medlemmene er sterke og overtilpasses ikke, men gevinsten er bare så vidt over støy, fordi E013 allerede har tatt igjen UC-Net på Tokke. Med ST-Net (E019), som er jevn over alle verk, er det trolig enda mindre å hente.
 
 ## A007 Læringskurver for ST-Net (E019) med indre valideringsår
 - Status: registrert
