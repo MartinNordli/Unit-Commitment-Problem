@@ -381,3 +381,4 @@ Tall hentes uendret fra `results/*.json`.
   - Vektene (E013/E008) blir 0.70/0.30 i hver eneste fold og på alle folder samlet (E012: 0.55/0.45).
 - Beslutning og lærdom: ny beste prediktor, bedre enn E012 og E013 i alle 8 år, også i dårligste år 2020. UC-Net bidrar fortsatt (+0.0029 over E013 alene), men mindre enn før, fordi LightGBM nå ser nabo-verkene selv.
   Notebookene er ikke oppdatert; valget av innleveringer er menneskets.
+- Offentlig LB (sanity check, ikke beslutningsgrunnlag): `ensemble__lgbm_nb_ucnet__0ecb2f3.csv` fikk 0.98845 mot 0.98506 for E012 (notebook 1). LB stiger med 0.0034 og nøstet CV med 0.0041, så gevinsten holder på 2023-24.
