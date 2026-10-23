@@ -530,3 +530,40 @@ Maskin: Linux, NVIDIA H100 80GB, CUDA 13. Miljøet ligger på nodens lokale disk
 - All: results/E022_stnet_seeds345__all__757679e.json (gren `exp/E019-stnet`)  OOF = 0.98187 (E019 0.98199), std over seeds 0.00036, seed-ensemble 0.98407 (E019 0.98425). Kjøretid 1757 s.
 - Ensemble: results/ensemble__lgbm_nb_stnet6__all__57ee348.json  nøstet OOF = 0.98606 mot E021a 0.98584 (+0.00023, innen støy); vekter E013/E019/E022 0.40/0.30/0.30 (2022: 0.40/0.35/0.25). Bedre i 6/8 folder, med utslag fra -0.00008 til +0.00099.
 - Beslutning og lærdom: seks ST-Net-seeds gir ikke målbart mer enn tre. Notebooken bruker tre seeds (om lag 80 min hver på CPU).
+
+## Runde 2 på GPU-clusteret (2026-10-23, etter LB 0.98906 for E021a)
+Utforskning uten tilpasning (OOF `all`, E013/E019/E021a per enhet): svakest i blandingen er Vinje G3 0.963, Lio 0.964, Haukeli 0.971 og Hogga 0.974. LightGBM er fortsatt best på Byrte og Vesle Kjela. Logit-korrelasjonen E013/E019 er 0.94 (E013/E008 0.85), så ensemblet har mindre mangfold å hente fra enn før.
+
+## A009 Flere epoker for ST-Net (indre år)
+- Status: registrert
+- Agent: orkestrator (Opus)
+- Formål: A007 fant 24 epoker best av 6, 12 og 24 i alle folder, med indre AUC fortsatt stigende ved kanten av rutenettet. Sjekker 24, 36 og 48 på samme måte (budsjettet velges bare på det indre året).
+- Metode: `python -m ucpred.curves_nn --config experiments/configs/E019_stnet.yaml --seed 0 --epochs 24,36,48`.
+- Kostnad: CPU-tiden i notebooken skalerer med epokene (om lag 80 min per seed ved 24). Et lengre budsjett tas bare videre som egen hypotese, og da med færre seeds (E022: seeds betyr lite).
+
+## E023 ST-Net på E013-trekkene (nabo-kraftverk)
+- Status: registrert
+- Agent: orkestrator (Opus)
+- Hypotese: Som E018 for UC-Net: de ferdige nabo-størrelsene `nb_*` kan gjøre koblingen mellom verkene lettere å lære, særlig for Lio og Vinje G3.
+- Referanse: E019, seeds 0,1,2.
+- Forventet effekt: 0 til +0.002 OOF-AUC for ST-Net (E018 ga +0.0014 for UC-Net).
+- Endring: bare config (`features: hydraulic_be_global_neighbour`).
+- Notebook-kjøretid: uendret.
+
+## E024 ST-Net med parvis rangeringstap (direkte mot micro-AUC)
+- Status: registrert
+- Agent: orkestrator (Opus)
+- Hypotese: Micro-AUC er sannsynligheten for at en tilfeldig PÅ-time (i en hvilken som helst case og enhet) rangeres over en tilfeldig AV-time. BCE optimerer hver time for seg; et parvis logistisk tap over tilfeldige (PÅ, AV)-par i batchen optimerer rangeringen på tvers av enheter og caser direkte.
+- Begrunnelse: litteraturen om Deep AUC Maximization (Yuan mfl., ICCV 2021) finner gevinst over ren kryssentropi, mest ved å kombinere de to. A003: feil i ukenivå på tvers av (case, enhet)-par dominerer.
+- Referanse: E019, seeds 0,1,2.
+- Forventet effekt: -0.001 til +0.002 OOF-AUC.
+- Endring: `models/ucnet.py` (`train.pair_weight`, `train.pair_samples`): tap = BCE + aux + 0.5 · snitt av softplus(-(z_på - z_av)) over 16384 tilfeldige par per steg, trukket med en egen generator, så kjøringer uten tapet er bit-identiske med før. Verdiene settes på forhånd og tunes ikke.
+- Notebook-kjøretid: under +5 %.
+
+## E025 Vekter per kraftverk for E013 + ST-Net
+- Status: registrert
+- Agent: orkestrator (Opus)
+- Hypotese: E020-metoden (koordinatvis søk per verk, nøstet) på E021a-medlemmene. LightGBM er best på Byrte og Vesle Kjela, ST-Net ellers.
+- Referanse: E021a (`results/ensemble__lgbm_nb_stnet__all__41b6069.json`).
+- Forventet effekt: 0 til +0.0007 (E020 ga +0.0009 der medlemmene var mer ulike).
+- Endring: ingen kode (`--per-plant`).
