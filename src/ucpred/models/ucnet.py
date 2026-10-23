@@ -77,6 +77,21 @@ def priority_pairs() -> list[tuple[int, int]]:
     return [(idx[a], idx[b]) for a, b in PRIORITY]
 
 
+def pairwise_rank_loss(logits: torch.Tensor, y: torch.Tensor, n_pairs: int, gen: torch.Generator) -> torch.Tensor:
+    """Mean softplus(-(z_on - z_off)) over random (on, off) pairs from the whole batch.
+
+    Micro AUC compares every on-hour with every off-hour, across cases and units, so pairs are drawn
+    from the flattened batch. Returns zero when the batch has only one class.
+    """
+    z, t = logits.reshape(-1), y.reshape(-1)
+    on, off = torch.nonzero(t > 0.5).squeeze(1), torch.nonzero(t < 0.5).squeeze(1)
+    if len(on) == 0 or len(off) == 0:
+        return logits.sum() * 0.0
+    i = torch.randint(len(on), (n_pairs,), generator=gen).to(logits.device)
+    j = torch.randint(len(off), (n_pairs,), generator=gen).to(logits.device)
+    return F.softplus(-(z[on[i]] - z[off[j]])).mean()
+
+
 def priority_structure(raw: torch.Tensor, pairs: list[tuple[int, int]]) -> torch.Tensor:
     """Raw logits (B, 14, T) to logits where a lower-priority unit never exceeds the unit before it."""
     z = list(raw.unbind(dim=1))
@@ -207,6 +222,9 @@ class UCNetModel:
         aux, noise = float(cfg.get("aux_weight", 0.3)), float(cfg.get("input_noise", 0.0))
         clip = float(cfg.get("grad_clip", 1.0))
         gen = torch.Generator().manual_seed(seed)
+        pair_weight, pair_samples = float(cfg.get("pair_weight", 0.0)), int(cfg.get("pair_samples", 16384))
+        # Separate stream, so that configs without the pairwise loss keep their batch order and results.
+        pair_gen = torch.Generator().manual_seed(seed + 7)
 
         net.train()
         for epoch in range(epochs):
@@ -219,6 +237,8 @@ class UCNetModel:
                 loss = F.binary_cross_entropy_with_logits(logits, y) + aux * F.binary_cross_entropy_with_logits(
                     level, y.mean(dim=-1)
                 )
+                if pair_weight > 0:
+                    loss = loss + pair_weight * pairwise_rank_loss(logits, y, pair_samples, pair_gen)
                 opt.zero_grad(set_to_none=True)
                 loss.backward()
                 nn.utils.clip_grad_norm_(net.parameters(), clip)

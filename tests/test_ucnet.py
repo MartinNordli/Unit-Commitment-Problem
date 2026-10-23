@@ -116,3 +116,22 @@ def test_stnet_model_fits_and_is_deterministic(small):
     preds = [build_model(cfg, 2).fit(train, seed=2).predict(val) for _ in range(2)]
     assert preds[0].shape == (10, C.N_UNITS, C.N_HOURS) and np.isfinite(preds[0]).all()
     np.testing.assert_array_equal(preds[0], preds[1])
+
+
+def test_pairwise_rank_loss_rewards_correct_ranking():
+    from ucpred.models.ucnet import pairwise_rank_loss
+
+    y = torch.tensor([[1.0, 0.0, 1.0, 0.0]])
+    good, bad = torch.tensor([[3.0, -3.0, 2.0, -2.0]]), torch.tensor([[-3.0, 3.0, -2.0, 2.0]])
+    g = torch.Generator().manual_seed(0)
+    assert pairwise_rank_loss(good, y, 64, g) < 0.1 < pairwise_rank_loss(bad, y, 64, g)
+    assert pairwise_rank_loss(good, torch.ones_like(y), 64, g) == 0.0
+
+
+def test_pairwise_loss_off_keeps_results_and_on_changes_them(small):
+    train, val = small.subset(np.arange(30)), small.subset(np.arange(30, 40))
+    base = build_model(TINY, 2).fit(train, seed=3).predict(val)
+    zero = build_model({**TINY, "train": {**TINY["train"], "pair_weight": 0.0}}, 2).fit(train, seed=3).predict(val)
+    on = build_model({**TINY, "train": {**TINY["train"], "pair_weight": 0.5}}, 2).fit(train, seed=3).predict(val)
+    np.testing.assert_array_equal(base, zero)
+    assert not np.array_equal(base, on)
