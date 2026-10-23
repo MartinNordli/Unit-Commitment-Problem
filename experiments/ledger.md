@@ -525,3 +525,7 @@ Maskin: Linux, NVIDIA H100 80GB, CUDA 13. Miljøet ligger på nodens lokale disk
 - Hypotese: ST-Net varierer lite mellom seeds (std 0.00027), men snittet av tre seeds er +0.0023 over én seed. Tre seeds til (seks totalt) gir mer, men mindre enn de første tre.
 - Formål: avgjøre hvor mange ST-Net-seeds notebooken bør bruke (om lag 80 min CPU per seed på 4 tråder).
 - Endring: bare config (`E022_stnet_seeds345.yaml` = E019 med ny exp_id), kjørt med `--seeds 3,4,5` slik at OOF-filen til E019 ikke overskrives. Blandes med E013 og E019 i den nøstede ensemble-prosedyren.
+- Status: ferdig (tre seeds er nok)
+- All: results/E022_stnet_seeds345__all__757679e.json (gren `exp/E019-stnet`)  OOF = 0.98187 (E019 0.98199), std over seeds 0.00036, seed-ensemble 0.98407 (E019 0.98425). Kjøretid 1757 s.
+- Ensemble: results/ensemble__lgbm_nb_stnet6__all__57ee348.json  nøstet OOF = 0.98606 mot E021a 0.98584 (+0.00023, innen støy); vekter E013/E019/E022 0.40/0.30/0.30 (2022: 0.40/0.35/0.25). Bedre i 6/8 folder, med utslag fra -0.00008 til +0.00099.
+- Beslutning og lærdom: seks ST-Net-seeds gir ikke målbart mer enn tre. Notebooken bruker tre seeds (om lag 80 min hver på CPU).
